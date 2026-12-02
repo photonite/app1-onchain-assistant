@@ -1,0 +1,35 @@
+schema: spec-driven
+
+# Project context (optional)
+# Add only constraints that should guide OpenSpec artifacts and workflows.
+# Include constraints an agent cannot infer by reading the code.
+# Keep general project documentation and discoverable codebase facts out.
+context: |
+  This app moves real money through the user's own wallet, so changes must preserve these invariants:
+  - The app never holds keys or signs for the user, and never sends a transaction without the user's explicit confirmation in their wallet.
+  - The app never presents guessed on-chain data; when a live lookup fails it says so.
+  - Once a card's transfer, swap or wrap transaction has been sent, that card must never offer to execute again.
+  - Conversations, tracked transactions and execution locks live only in the user's browser.
+  Specs describe user-visible behavior (what users see and can rely on), not function names, libraries or storage mechanics.
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always state what is out of scope
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing
