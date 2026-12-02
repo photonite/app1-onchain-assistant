@@ -1,7 +1,13 @@
 "use client";
 
 import { useChat } from "@ai-sdk/react";
-import { Pencil, RotateCw, SendHorizontal, Sparkles, Square } from "lucide-react";
+import {
+  Pencil,
+  RotateCw,
+  SendHorizontal,
+  Sparkles,
+  Square,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { getChat, markBusy } from "@/lib/chat-registry";
 import { saveConversation } from "@/lib/history";
@@ -19,7 +25,8 @@ const SUGGESTIONS = [
 
 // What was recorded when the user executed the card at part `i` of this message.
 function executionFor(message: ChatMessage, i: number) {
-  for (const p of message.parts) if (p.type === "data-execution" && p.data.cardIndex === i) return p.data;
+  for (const p of message.parts)
+    if (p.type === "data-execution" && p.data.cardIndex === i) return p.data;
 }
 
 function chainOf(message: ChatMessage) {
@@ -45,7 +52,11 @@ function Thinking() {
     <div className="flex min-h-7 items-center gap-2 text-sm text-muted">
       <span className="flex gap-1">
         {[0, 150, 300].map((d) => (
-          <span key={d} className="size-1.5 animate-bounce rounded-full bg-accent-from" style={{ animationDelay: `${d}ms` }} />
+          <span
+            key={d}
+            className="size-1.5 animate-bounce rounded-full bg-accent-from"
+            style={{ animationDelay: `${d}ms` }}
+          />
         ))}
       </span>
       Analyzing your request…
@@ -62,27 +73,44 @@ const textOf = (m: ChatMessage) =>
 // Browser-level network failures arrive as cryptic messages like "Failed to fetch".
 function describeError(error: Error | undefined): string {
   if (!error) return "This message didn't get a response.";
-  return /failed to fetch|networkerror|load failed|network request failed/i.test(error.message)
+  return /failed to fetch|networkerror|load failed|network request failed/i.test(
+    error.message,
+  )
     ? "Couldn't reach the server. Check your connection and try again."
     : error.message;
 }
 
-export function Chat({ id, initialMessages }: { id: string; initialMessages: ChatMessage[] }) {
+export function Chat({
+  id,
+  initialMessages,
+}: {
+  id: string;
+  initialMessages: ChatMessage[];
+}) {
   const [input, setInput] = useState("");
-  const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
+  const [editing, setEditing] = useState<{ id: string; text: string } | null>(
+    null,
+  );
   // The engine lives in a registry, not in this component, so switching to
   // another conversation doesn't cancel an in-flight reply.
   const chat = getChat(id, initialMessages);
-  const { messages, sendMessage, regenerate, stop, status, error } = useChat<ChatMessage>({ chat });
+  const { messages, sendMessage, regenerate, stop, status, error } =
+    useChat<ChatMessage>({ chat });
   const endRef = useRef<HTMLDivElement>(null);
   const busy = status === "submitted" || status === "streaming";
   const last = messages.at(-1);
   const lastUserId = messages.findLast((m) => m.role === "user")?.id;
   // Follow-up questions attach to the last reply and only show once it's done.
-  const suggestions = !busy && last?.role === "assistant" ? last.parts.find((p) => p.type === "data-suggestions")?.data.items : undefined;
+  const suggestions =
+    !busy && last?.role === "assistant"
+      ? last.parts.find((p) => p.type === "data-suggestions")?.data.items
+      : undefined;
   // Show the indicator inside the assistant's row until its text starts arriving.
   const waitingForText =
-    busy && (last?.role === "user" || (last?.role === "assistant" && !last.parts.some((p) => p.type === "text" && p.text.trim())));
+    busy &&
+    (last?.role === "user" ||
+      (last?.role === "assistant" &&
+        !last.parts.some((p) => p.type === "text" && p.text.trim())));
 
   // A failed turn: an error, or a question that never got an answer (stopped, or
   // the page was reloaded mid-reply).
@@ -121,14 +149,15 @@ export function Chat({ id, initialMessages }: { id: string; initialMessages: Cha
 
   return (
     <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col px-4">
-      <main className="flex-1 space-y-6 overflow-y-auto pb-6">
+      <main className="flex-1 space-y-6 overflow-y-auto py-6">
         {messages.length === 0 && (
           <div className="flex flex-col items-center pt-[10vh] text-center">
             <h1 className="bg-gradient-to-r from-accent-from via-sky-300 to-accent-to bg-clip-text text-4xl font-bold tracking-tight text-transparent sm:text-5xl">
               Ask anything onchain
             </h1>
             <p className="mt-3 max-w-md text-muted">
-              Check balances, look up transactions, get prices, and prepare transfers. Live data, straight from the chain.
+              Check balances, look up transactions, get prices, and prepare
+              transfers. Live data, straight from the chain.
             </p>
             <div className="mt-8 grid w-full gap-2 sm:grid-cols-3">
               {SUGGESTIONS.map((s) => (
@@ -153,11 +182,22 @@ export function Chat({ id, initialMessages }: { id: string; initialMessages: Cha
                     autoFocus
                     rows={Math.min(8, editing.text.split("\n").length + 1)}
                     value={editing.text}
-                    onChange={(e) => setEditing({ id: message.id, text: e.target.value })}
-                    onFocus={(e) => e.currentTarget.setSelectionRange(e.currentTarget.value.length, e.currentTarget.value.length)}
+                    onChange={(e) =>
+                      setEditing({ id: message.id, text: e.target.value })
+                    }
+                    onFocus={(e) =>
+                      e.currentTarget.setSelectionRange(
+                        e.currentTarget.value.length,
+                        e.currentTarget.value.length,
+                      )
+                    }
                     onKeyDown={(e) => {
                       if (e.key === "Escape") setEditing(null);
-                      else if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                      else if (
+                        e.key === "Enter" &&
+                        !e.shiftKey &&
+                        !e.nativeEvent.isComposing
+                      ) {
                         e.preventDefault();
                         saveEdit();
                       }
@@ -187,12 +227,21 @@ export function Chat({ id, initialMessages }: { id: string; initialMessages: Cha
             ) : (
               <div key={message.id} className="group flex flex-col items-end">
                 <div className="min-w-0 max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-gradient-to-br from-accent-from to-indigo-500 px-4 py-2.5 text-white shadow-lg shadow-accent-from/20">
-                  {message.parts.map((part, i) => (part.type === "text" ? <span key={i}>{part.text}</span> : null))}
+                  {message.parts.map((part, i) =>
+                    part.type === "text" ? (
+                      <span key={i}>{part.text}</span>
+                    ) : null,
+                  )}
                 </div>
                 <div className="mt-1 flex items-center gap-0.5 pr-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
                   <CopyButton text={textOf(message)} />
                   {message.id === lastUserId && !busy && (
-                    <ActionButton label="Edit" onClick={() => setEditing({ id: message.id, text: textOf(message) })}>
+                    <ActionButton
+                      label="Edit"
+                      onClick={() =>
+                        setEditing({ id: message.id, text: textOf(message) })
+                      }
+                    >
                       <Pencil className="size-3.5" />
                     </ActionButton>
                   )}
@@ -229,16 +278,20 @@ export function Chat({ id, initialMessages }: { id: string; initialMessages: Cha
                   )}
                   {waitingForText && message.id === last?.id && <Thinking />}
                   {/* Actions once the reply is done: copy its text, and retry the latest one. */}
-                  {!(busy && message.id === last?.id) && (textOf(message) || (message.id === last?.id && !failed)) && (
-                    <div className="mt-1 flex items-center gap-0.5 pl-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
-                      {textOf(message) && <CopyButton text={textOf(message)} />}
-                      {message.id === last?.id && !failed && (
-                        <ActionButton label="Retry" onClick={retry}>
-                          <RotateCw className="size-3.5" />
-                        </ActionButton>
-                      )}
-                    </div>
-                  )}
+                  {!(busy && message.id === last?.id) &&
+                    (textOf(message) ||
+                      (message.id === last?.id && !failed)) && (
+                      <div className="mt-1 flex items-center gap-0.5 pl-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
+                        {textOf(message) && (
+                          <CopyButton text={textOf(message)} />
+                        )}
+                        {message.id === last?.id && !failed && (
+                          <ActionButton label="Retry" onClick={retry}>
+                            <RotateCw className="size-3.5" />
+                          </ActionButton>
+                        )}
+                      </div>
+                    )}
                 </div>
               </ChainContext.Provider>
             </div>

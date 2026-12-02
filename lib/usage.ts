@@ -123,8 +123,12 @@ function getStore(): Store {
 export type Quota = { ok: true } | { ok: false; message: string; retryAfter: number };
 
 function waitText(seconds: number): string {
+  if (seconds < 3600) {
+    const minutes = Math.max(1, Math.ceil(seconds / 60));
+    return `in about ${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
+  }
   const hours = Math.ceil(seconds / 3600);
-  return hours <= 1 ? "in about an hour" : `in about ${hours} hours`;
+  return hours === 1 ? "in about an hour" : `in about ${hours} hours`;
 }
 
 // Is every caller identity still within its free budget? A store outage never
