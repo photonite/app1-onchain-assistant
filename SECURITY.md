@@ -24,7 +24,7 @@ Only the latest commit on `main` is supported.
 
 ## Known limitations
 
-- API routes are unauthenticated and not rate-limited; a public deployment can consume your Anthropic quota. Add an access gate or rate limiting before exposing it widely.
+- API routes are unauthenticated. Usage is capped per IP address and per wallet (see "Free-tier limits" in the README), but the wallet address is claimed by the browser and not signed, so it can be spoofed, and IPs can be rotated. Without a shared store (`UPSTASH_REDIS_REST_URL`) the counters are per serverless instance and only best-effort. Set a spending limit on your Anthropic account as the final backstop.
 - LLM output can be wrong. Treat amounts, recipients and contract addresses in the assistant's text as unverified and confirm them in your wallet.
 - Token and contract data comes from third-party sources (token lists, RPC providers) that may be inaccurate or malicious; risk flags are best-effort, not guarantees.
 - Swap/simulation results are estimates; on-chain conditions can change before inclusion.

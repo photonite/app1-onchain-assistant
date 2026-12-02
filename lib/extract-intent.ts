@@ -64,14 +64,19 @@ export type ExtractedIntent = z.infer<typeof intentSchema>;
 // if it doesn't conform.
 // `conversation` is the recent transcript (or a single question), so replies to a
 // clarifying question are interpreted together with what was asked before.
-export async function extractIntent(conversation: string, wallet?: WalletInfo): Promise<ExtractedIntent> {
-  const { output } = await generateText({
+export async function extractIntent(
+  conversation: string,
+  wallet?: WalletInfo,
+  onUsage?: (tokens: number) => void,
+): Promise<ExtractedIntent> {
+  const { output, usage } = await generateText({
     model: anthropic(MODEL_ID),
     ...EXTRACT_INTENT_CONFIG,
     output: Output.object({ schema: intentSchema }),
     system: buildExtractPrompt(wallet),
     prompt: conversation,
   });
+  onUsage?.(usage.totalTokens ?? 0);
   // Guard against hallucinated values: they must appear verbatim in the conversation.
   const grounded = { ...output };
   if (grounded.address && !conversation.includes(grounded.address)) grounded.address = undefined;

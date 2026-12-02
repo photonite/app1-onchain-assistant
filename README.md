@@ -50,6 +50,14 @@ Open <http://localhost:3000>.
 | Name | Required | Description |
 | --- | --- | --- |
 | `ANTHROPIC_API_KEY` | yes | Claude API key. Server-side only; never exposed to the browser. |
+| `FREE_REQUESTS_PER_DAY` | no | Chat requests allowed per IP address and per wallet each 24 hours (default 15). |
+| `FREE_TOKENS_PER_DAY` | no | Model tokens allowed per IP address and per wallet each 24 hours (default 100000). |
+| `USAGE_LIMITS` | no | Set to `off` to disable the free-tier limits. |
+| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | no | Shared store for usage counters (also read from `KV_REST_API_URL` / `KV_REST_API_TOKEN`). Recommended on Vercel; without it counters are kept in memory per instance. |
+
+### Free-tier limits
+
+So people can try the app without costing much, each IP address and each connected wallet gets a daily allowance of chat requests and model tokens (counted with [`@upstash/ratelimit`](https://github.com/upstash/ratelimit-js) in fixed UTC-day windows; a rolling 24 hours when running without Redis). When either is used up, the chat explains that the allowance resets later. The wallet address is sent by the browser without a signature, so the IP limit is the real backstop.
 
 ### Deploying to Vercel
 
@@ -86,6 +94,7 @@ Key points:
 | Framework | Next.js 16 (App Router, Turbopack), React 19, TypeScript |
 | AI | Vercel AI SDK (`ai`, `@ai-sdk/react`), `@ai-sdk/anthropic`, Zod |
 | Web3 | viem, wagmi, TanStack Query |
+| Rate limiting | @upstash/ratelimit, @upstash/redis |
 | UI | Tailwind CSS 4, Radix Tooltip, lucide-react, react-markdown + remark-gfm |
 
 ## Security

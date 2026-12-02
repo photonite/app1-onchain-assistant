@@ -24,8 +24,8 @@ function transcript(messages: ChatMessage[]): string {
     .join("\n\n");
 }
 
-export async function suggestFollowUps(messages: ChatMessage[]): Promise<string[]> {
-  const { output } = await generateText({
+export async function suggestFollowUps(messages: ChatMessage[], onUsage?: (tokens: number) => void): Promise<string[]> {
+  const { output, usage } = await generateText({
     model: anthropic(MODEL_ID),
     ...SUGGESTIONS_CONFIG,
     reasoning: "low", // keep this side call fast
@@ -33,6 +33,7 @@ export async function suggestFollowUps(messages: ChatMessage[]): Promise<string[
     system: SUGGEST_FOLLOW_UPS_SYSTEM_PROMPT,
     prompt: transcript(messages),
   });
+  onUsage?.(usage.totalTokens ?? 0);
   return output.suggestions
     .map((s) => s.trim())
     .filter(Boolean)

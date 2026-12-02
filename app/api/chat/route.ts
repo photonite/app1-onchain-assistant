@@ -16,6 +16,7 @@ import { executionNote, executionTransactions } from "@/lib/execution";
 import { entryById } from "@/lib/onchain/chains-server";
 import { buildChatSystemPrompt, type OnchainContext } from "@/lib/prompts";
 import type { ChatMessage } from "@/lib/types";
+import { callerFrom, checkQuota, quotaResponse, recordUsage } from "@/lib/usage";
 
 export const maxDuration = 60;
 
@@ -38,6 +39,13 @@ export async function POST(req: Request) {
 
   const { messages, wallet: rawWallet }: { messages: ChatMessage[]; wallet?: unknown } = await req.json();
   const wallet = parseWallet(rawWallet);
+
+  // Free tier: a daily budget of requests and tokens per IP address and wallet.
+  const caller = callerFrom(req, wallet?.address);
+  const quota = await checkQuota(caller);
+  if (!quota.ok) return quotaResponse(quota);
+  await recordUsage(caller, { requests: 1 });
+  const meter = (tokens: number) => void recordUsage(caller, { tokens });
 
   // Thinking blocks are cryptographically bound to the system prompt they were
   // created with, and ours changes every turn (extraction + on-chain context),
@@ -77,7 +85,7 @@ export async function POST(req: Request) {
       // Step 1: extract intent before answering. Failure here must not block the answer.
       let extraction;
       try {
-        extraction = messages.length ? await extractIntent(conversation, wallet) : undefined;
+        extraction = messages.length ? await extractIntent(conversation, wallet, meter) : undefined;
       } catch (error) {
         console.error("Intent extraction failed:", error);
       }
@@ -181,6 +189,11 @@ export async function POST(req: Request) {
         system: buildChatSystemPrompt(extraction, onchain, wallet),
         messages: await convertToModelMessages(history),
       });
+
+      // Count the reply's tokens once it finishes (a stopped reply may not report any).
+      void Promise.resolve(result.totalUsage)
+        .then((usage) => meter(usage.totalTokens ?? 0))
+        .catch(() => {});
 
       writer.merge(
         toUIMessageStream({

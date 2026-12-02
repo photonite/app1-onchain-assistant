@@ -1,4 +1,5 @@
 import { generateTitle } from "@/lib/title";
+import { callerFrom, checkQuota, recordUsage } from "@/lib/usage";
 
 export const maxDuration = 30;
 
@@ -11,8 +12,11 @@ export async function POST(req: Request) {
     return Response.json({ title: null }, { status: 400 });
   }
   if (typeof text !== "string" || !text.trim()) return Response.json({ title: null }, { status: 400 });
+  // Over the free allowance: skip the model call (the placeholder title stays).
+  const caller = callerFrom(req);
+  if (!(await checkQuota(caller)).ok) return Response.json({ title: null });
   try {
-    return Response.json({ title: await generateTitle(text) });
+    return Response.json({ title: await generateTitle(text, (tokens) => void recordUsage(caller, { tokens })) });
   } catch (error) {
     console.error("Title generation failed:", error);
     return Response.json({ title: null });

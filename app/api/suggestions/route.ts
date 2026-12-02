@@ -1,5 +1,6 @@
 import { suggestFollowUps } from "@/lib/suggest";
 import type { ChatMessage } from "@/lib/types";
+import { callerFrom, checkQuota, recordUsage } from "@/lib/usage";
 
 export const maxDuration = 30;
 
@@ -12,8 +13,10 @@ export async function POST(req: Request) {
   } catch {
     return Response.json({ suggestions: [] }, { status: 400 });
   }
+  const caller = callerFrom(req);
+  if (!(await checkQuota(caller)).ok) return Response.json({ suggestions: [] });
   try {
-    return Response.json({ suggestions: await suggestFollowUps(messages) });
+    return Response.json({ suggestions: await suggestFollowUps(messages, (tokens) => void recordUsage(caller, { tokens })) });
   } catch (error) {
     console.error("Follow-up suggestions failed:", error);
     return Response.json({ suggestions: [] });
