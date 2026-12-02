@@ -1,0 +1,16 @@
+## Summary
+<!-- What does this change and why? Link related issues. -->
+
+## Changes
+-
+
+## Testing
+- [ ] `yarn lint` passes
+- [ ] `yarn build` passes
+- [ ] Tested manually (describe chain/wallet/flow):
+
+## Safety checklist
+- [ ] No secrets, keys or `.env*` files committed
+- [ ] Transactions still require explicit user confirmation
+- [ ] Inputs are validated before queries or cards
+- [ ] Specs in `openspec/specs/` updated if behavior changed

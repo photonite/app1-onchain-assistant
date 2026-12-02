@@ -1,36 +1,101 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Onchain Assistant
 
-## Getting Started
+An AI assistant that helps people carry out everyday web3 tasks — checking balances, sending tokens, swapping, wrapping, looking up ENS names, tracking transactions — through a chat interface, safely and without needing to be an expert.
 
-Use Node.js 22.13 or later in the 22.x series, or Node.js 24 or later.
-The project includes the Vercel AI SDK, its
-Anthropic provider, and Zod. To use Claude in server-side code, set
-`ANTHROPIC_API_KEY` in `.env.local`; never expose this key to the browser.
+> **Disclaimer:** Personal, experimental project — not audited and not for production or real funds. See [DISCLAIMER.md](DISCLAIMER.md).
 
-Install dependencies and run the development server with Yarn:
+## Why
+
+Doing things onchain is still error-prone. Users juggle block explorers, token lists, DEX UIs and wallet pop-ups, and a single mistyped address or blind approval can cost real money. Onchain Assistant puts a conversational layer on top, with one rule: **the AI helps you decide, your wallet decides what is signed.**
+
+- **Ask in plain language.** "What's my USDC balance?", "Swap 0.1 ETH to USDC on Base", "Who owns vitalik.eth?"
+- **Live data, not guesses.** Answers come from onchain queries (viem), not from the model's memory.
+- **Validated before anything happens.** Addresses, tokens, chains and amounts are checked before any query or transaction card is produced; missing or ambiguous input triggers a clarifying question.
+- **Transparent actions.** Transactions are shown as structured cards (from/to, amounts, fees, risk flags) that can be **simulated** first. Nothing is sent without an explicit click and wallet confirmation.
+- **Follow-through.** Results show balance changes and every transaction hash (e.g. approve + swap), and executed cards can never be re-run.
+
+## Features
+
+- Chat with streaming replies (Claude via the Vercel AI SDK), stop/retry/edit/copy, follow-up suggestions
+- Structured intent extraction (Zod-validated) before every answer
+- Balances, prices (Chainlink), token info, transaction lookup, ENS resolve / reverse lookup
+- Transfers, Uniswap V3 swaps, wrap/unwrap (e.g. POL ⇄ WPOL), chain switching
+- 10 popular chains, curated testnets (Sepolia, Base/Optimism/Arbitrum Sepolia, Polygon Amoy), plus any other chain the user names; popular tokens plus any token by address
+- Transaction simulation, post-execution balance changes, transaction tracker panel
+- Wallet connection (wagmi) with connected chain shown in the header
+- Conversation history stored in the browser, AI-generated titles, light/dark theme
+
+## Getting started
+
+Requirements: Node.js `^22.13.0` or `>=24`, Yarn 4 (via Corepack), and an [Anthropic API key](https://console.anthropic.com/).
 
 ```bash
+corepack enable
 yarn install
+cp .env.example .env.local   # then set ANTHROPIC_API_KEY
 yarn dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open <http://localhost:3000>.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Script | Purpose |
+| --- | --- |
+| `yarn dev` | Development server |
+| `yarn build` | Production build |
+| `yarn start` | Serve the production build |
+| `yarn lint` | ESLint |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Environment variables
 
-## Learn More
+| Name | Required | Description |
+| --- | --- | --- |
+| `ANTHROPIC_API_KEY` | yes | Claude API key. Server-side only; never exposed to the browser. |
 
-To learn more about Next.js, take a look at the following resources:
+### Deploying to Vercel
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The repo includes [vercel.json](vercel.json). Import the project, leave Root Directory as the repo root, add `ANTHROPIC_API_KEY` under Environment Variables, and deploy.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Architecture
 
-## Deploy on Vercel
+```
+Browser (React, wagmi)                         Server (Next.js route handlers)
+┌──────────────────────────┐   POST /api/chat  ┌───────────────────────────────────┐
+│ components/chat.tsx      │ ────────────────► │ 1. extract intent (Zod)           │
+│  useChat + Chat registry │                   │ 2. fill from wallet/chain context │
+│ cards.tsx, tx-panel.tsx  │ ◄──────────────── │ 3. validate (lib/onchain/validate)│
+│ localStorage history     │  UI message stream│ 4. query chain via viem           │
+│                          │  (data-onchain    │ 5. stream Claude reply            │
+│ Wallet (EIP-1193)        │   cards + text)   └───────────────┬───────────────────┘
+│  sign & send, simulate   │                                   │
+└──────────────────────────┘                          RPC / ENS / Chainlink / Uniswap
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Key points:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Pipeline** — [app/api/chat/route.ts](app/api/chat/route.ts) runs extraction → clarification → validation → onchain query → streamed answer. Prompts live in [lib/prompts.ts](lib/prompts.ts), model settings in [lib/config.ts](lib/config.ts).
+- **Onchain layer** — [lib/onchain/](lib/onchain) holds the chain/token registry, queries, swap (Uniswap V3 QuoterV2/SwapRouter02), wrap, and ENS logic.
+- **Signing stays client-side** — [lib/wallet.ts](lib/wallet.ts) sends transactions through the user's wallet provider; the server never holds keys or signs.
+- **Persistence** — conversations, execution records and the tx tracker live in `localStorage`; there is no database.
+- **Other routes** — `/api/extract`, `/api/suggestions`, `/api/title`, `/api/chain`.
+- **Specs** — behavior is documented under [openspec/specs/](openspec/specs) (OpenSpec).
+
+## Tech stack and dependencies
+
+| Area | Libraries |
+| --- | --- |
+| Framework | Next.js 16 (App Router, Turbopack), React 19, TypeScript |
+| AI | Vercel AI SDK (`ai`, `@ai-sdk/react`), `@ai-sdk/anthropic`, Zod |
+| Web3 | viem, wagmi, TanStack Query |
+| UI | Tailwind CSS 4, Radix Tooltip, lucide-react, react-markdown + remark-gfm |
+
+## Security
+
+Read [SECURITY.md](SECURITY.md) for the security model and how to report vulnerabilities. In short: this software is provided as-is, always verify transaction details in your wallet, and never share seed phrases or private keys with the assistant.
+
+## Contributing
+
+Open an [issue](.github/ISSUE_TEMPLATE) or a pull request using the provided templates. Run `yarn lint` and `yarn build` before submitting.
+
+## License
+
+[MIT](LICENSE) © 2026 Alaa Saleh

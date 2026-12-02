@@ -1,0 +1,34 @@
+# Security Policy
+
+> This is an experimental, unaudited personal project not meant for real funds. See [DISCLAIMER.md](DISCLAIMER.md).
+
+## Reporting a vulnerability
+
+Please **do not open a public issue** for security problems. Report privately via GitHub's
+[private vulnerability reporting](https://github.com/photonite/app1-onchain-assistant/security/advisories/new)
+(Security tab → "Report a vulnerability"). Include steps to reproduce, affected versions or commits, and the potential impact.
+
+You can expect an acknowledgement within a few days. Fixes are coordinated with the reporter before public disclosure.
+
+## Supported versions
+
+Only the latest commit on `main` is supported.
+
+## Security model
+
+- **No custody.** The app never sees private keys or seed phrases. All transactions are signed in the user's wallet; the server only prepares data.
+- **Human in the loop.** The AI cannot send transactions. Every action requires an explicit click and wallet confirmation, and executed cards cannot be re-run.
+- **Validation first.** Addresses, tokens, chains and amounts are validated before queries or transaction cards are produced.
+- **Server-side secrets.** `ANTHROPIC_API_KEY` is only read in route handlers. Never commit `.env.local`.
+- **Browser storage.** Conversations and transaction history are stored in `localStorage` in plain text on the user's device.
+
+## Known limitations
+
+- API routes are unauthenticated and not rate-limited; a public deployment can consume your Anthropic quota. Add an access gate or rate limiting before exposing it widely.
+- LLM output can be wrong. Treat amounts, recipients and contract addresses in the assistant's text as unverified and confirm them in your wallet.
+- Token and contract data comes from third-party sources (token lists, RPC providers) that may be inaccurate or malicious; risk flags are best-effort, not guarantees.
+- Swap/simulation results are estimates; on-chain conditions can change before inclusion.
+
+## Safe usage
+
+Never paste seed phrases or private keys into the chat. Use a dedicated wallet with limited funds when testing, and check the network, recipient and amount in your wallet prompt before approving.
