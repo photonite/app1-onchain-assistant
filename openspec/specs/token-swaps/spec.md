@@ -7,7 +7,7 @@ Defines how the assistant quotes a swap between two tokens using live Uniswap V3
 ## Requirements
 
 ### Requirement: Live quotes from Uniswap V3
-The system SHALL quote swaps from Uniswap V3 pools read directly from the chain, without any third-party price service, on Ethereum, Base, Optimism, Arbitrum, Polygon, BNB Chain and Avalanche. On any other chain it SHALL say swaps are not available there and list the supported chains.
+The system SHALL quote swaps from Uniswap V3 pools read directly from the chain, without any third-party price service, on Ethereum, Base, Optimism, Arbitrum, Polygon, BNB Chain and Avalanche, and on the Sepolia, Base Sepolia, Optimism Sepolia and Arbitrum Sepolia testnets. On any other chain it SHALL say swaps are not available there and list the supported chains.
 
 #### Scenario: Supported chain
 - **WHEN** the user asks to swap 1 ETH to USDC on Ethereum
@@ -16,6 +16,10 @@ The system SHALL quote swaps from Uniswap V3 pools read directly from the chain,
 #### Scenario: Unsupported chain
 - **WHEN** the user asks to swap on a chain without Uniswap V3 support
 - **THEN** no card is shown and the reply lists the chains where swaps work
+
+#### Scenario: Testnet swap
+- **WHEN** the user asks to swap ETH for a token on Sepolia
+- **THEN** a quote is read from the testnet's Uniswap V3 deployment, or the user is told there is no liquidity if the pool does not exist
 
 ### Requirement: Sell amount
 The system SHALL quote swaps by the amount to sell. It SHALL accept any token the user can name, including long-tail tokens and the chain's native coin on either side.

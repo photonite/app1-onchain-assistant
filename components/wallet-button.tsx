@@ -12,7 +12,7 @@ import {
 import { useConfig, useConnect, useConnection, useConnectors, useDisconnect } from "wagmi";
 import type { ChainInfo } from "@/lib/cards";
 import { popularChainInfoById } from "@/lib/explorer";
-import { POPULAR_CHAINS, toChainInfo } from "@/lib/onchain/registry";
+import { POPULAR_CHAINS, TESTNET_CHAINS, toChainInfo } from "@/lib/onchain/registry";
 import { switchWalletChain, walletErrorMessage } from "@/lib/wallet";
 import { AddressChip, Avatar } from "./web3";
 
@@ -135,7 +135,7 @@ export function WalletButton() {
   }, [chainId, fetched]);
 
   async function switchTo(id: number) {
-    const entry = POPULAR_CHAINS.find((e) => e.chain.id === id);
+    const entry = [...POPULAR_CHAINS, ...TESTNET_CHAINS].find((e) => e.chain.id === id);
     if (!entry) return;
     setSwitchError(undefined);
     try {
@@ -186,8 +186,9 @@ export function WalletButton() {
             <div className="mb-3 border-t border-line pt-2">
               <div className="mb-1 text-xs text-muted">Switch network</div>
               <ul className="max-h-48 space-y-0.5 overflow-y-auto">
-                {POPULAR_CHAINS.map((e) => (
+                {[...POPULAR_CHAINS, ...TESTNET_CHAINS].map((e, i) => (
                   <li key={e.key}>
+                    {i === POPULAR_CHAINS.length && <div className="px-2 pb-1 pt-2 text-xs text-muted">Testnets</div>}
                     <button
                       onClick={() => switchTo(e.chain.id)}
                       className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-sm hover:bg-surface-3"

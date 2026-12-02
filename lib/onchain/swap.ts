@@ -1,6 +1,6 @@
 import { encodePacked, erc20Abi, formatUnits, getAddress, isAddressEqual, parseUnits, type Address, type Hex, type PublicClient } from "viem";
 import type { RiskFlag, SwapCard } from "../cards";
-import { POPULAR_CHAINS, toChainInfo, type ChainEntry, type SwapConfig } from "./registry";
+import { SWAP_CHAINS, toChainInfo, type ChainEntry, type SwapConfig } from "./registry";
 import { client, fmt, makeFee, nativeToken, readErc20, UserInputError } from "./shared";
 import type { ValidatedRequest } from "./validate";
 
@@ -115,7 +115,7 @@ async function bestRoute(c: PublicClient, entry: ChainEntry, cfg: SwapConfig, to
 }
 
 export function swapChainNames(): string[] {
-  return POPULAR_CHAINS.filter((e) => e.swap).map((e) => e.chain.name);
+  return SWAP_CHAINS.map((e) => e.chain.name);
 }
 
 export async function swap(req: Extract<ValidatedRequest, { kind: "swap" }>): Promise<SwapCard> {

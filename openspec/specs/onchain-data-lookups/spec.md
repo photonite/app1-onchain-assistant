@@ -7,11 +7,15 @@ Defines the read-only on-chain lookups the assistant performs live: which chains
 ## Requirements
 
 ### Requirement: Supported chains
-The system SHALL support Ethereum, Base, Optimism, Arbitrum, Polygon, BNB Chain, Avalanche, Gnosis, Linea and Scroll as popular chains, and SHALL also support any other chain the user names or gives by numeric chain ID, using that chain's public data endpoint. Operators SHALL be able to override a chain's endpoint through configuration.
+The system SHALL support Ethereum, Base, Optimism, Arbitrum, Polygon, BNB Chain, Avalanche, Gnosis, Linea and Scroll as popular chains, SHALL support the curated testnets Sepolia, Base Sepolia, Optimism Sepolia, Arbitrum Sepolia and Polygon Amoy, and SHALL also support any other chain the user names or gives by numeric chain ID, using that chain's public data endpoint. Operators SHALL be able to override a chain's endpoint through configuration.
 
 #### Scenario: Popular chain by alias
 - **WHEN** the user writes "bnb chain", "arb" or "op"
 - **THEN** the corresponding popular chain is used
+
+#### Scenario: Testnet by name
+- **WHEN** the user asks for their balance on "Sepolia" or "base sepolia"
+- **THEN** the curated testnet is used, the same lookups work as on mainnets, and the card shows the testnet's name and explorer
 
 #### Scenario: Other chain
 - **WHEN** the user asks about "Fantom" or "chain 250"

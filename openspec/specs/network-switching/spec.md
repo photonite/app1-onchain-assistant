@@ -29,11 +29,15 @@ The system SHALL, when the wallet does not know the requested chain, ask the wal
 - **THEN** the wallet is asked to add Fantom with its details and then switched, and the card shows "Connected to Fantom"
 
 ### Requirement: Switch from the wallet menu
-The system SHALL list the popular chains in the connected wallet's menu, mark the current one, and switch on selection, showing a message when the wallet refuses or fails.
+The system SHALL list the popular chains, followed by a "Testnets" group of the curated testnets, in the connected wallet's menu, mark the current one, and switch on selection, showing a message when the wallet refuses or fails.
 
 #### Scenario: Choosing a network
 - **WHEN** the user opens the wallet menu and picks "Base"
 - **THEN** the wallet is asked to switch and the header shows Base once it does
+
+#### Scenario: Choosing a testnet
+- **WHEN** the user opens the wallet menu and picks "Sepolia" under "Testnets"
+- **THEN** the wallet is asked to switch and the header shows Sepolia once it does
 
 #### Scenario: Switch refused
 - **WHEN** the wallet rejects the switch

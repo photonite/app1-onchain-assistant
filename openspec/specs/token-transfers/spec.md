@@ -35,6 +35,10 @@ The system SHALL require a recipient, an amount, a token and a chain for a trans
 ### Requirement: Fee estimate
 The system SHALL estimate the fee from the current gas price using 21,000 gas for a native transfer and 65,000 gas for a token transfer, and SHALL label it as an estimate.
 
+#### Scenario: Testnet fee
+- **WHEN** the fee is estimated on a testnet
+- **THEN** it is shown in the testnet's coin only, with no US dollar value, since testnet coins have no real worth
+
 #### Scenario: Estimated fee
 - **WHEN** a transfer card is shown
 - **THEN** its fee is prefixed with "~" to mark it as approximate

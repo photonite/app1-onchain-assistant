@@ -62,11 +62,11 @@ export async function readFeed(symbol: string) {
   return { decimals, answer: round[1], updatedAt: Number(round[3]) };
 }
 
-// Build a Fee, with a USD estimate when the chain's native coin is ETH.
+// Build a Fee, with a USD estimate when the chain's native coin is ETH (never on testnets, where coins have no value).
 export async function makeFee(wei: bigint, entry: ChainEntry, estimated = false): Promise<Fee> {
   const { symbol, decimals } = entry.chain.nativeCurrency;
   const fee: Fee = { amount: fmt(wei, decimals), symbol, estimated };
-  if (symbol === "ETH") {
+  if (symbol === "ETH" && !entry.chain.testnet) {
     try {
       const { decimals: feedDecimals, answer } = await readFeed("ETH");
       const usd = Number(formatEther(wei)) * (Number(answer) / 10 ** feedDecimals);
