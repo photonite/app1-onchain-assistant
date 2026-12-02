@@ -25,7 +25,7 @@ The system SHALL start in the user's saved theme, or their system's light or dar
 - **THEN** the theme follows their system preference
 
 ### Requirement: Page structure
-The system SHALL show a header (logo and name, transactions control, theme control, wallet control), a history panel on the left, and a centered chat column with a message list and an input pinned at the bottom, and SHALL set the page title to "Onchain Assistant".
+The system SHALL show a full-width header (logo and name, transactions control, theme control, wallet control) across the top, and below it a split with the history panel on the left and the main chat area, which has a centered chat column with a message list and an input pinned at the bottom, and SHALL set the page title to "Onchain Assistant".
 
 #### Scenario: Desktop layout
 - **WHEN** the page is wide
@@ -44,3 +44,10 @@ The system SHALL wrap long unbroken text such as addresses and hashes inside mes
 #### Scenario: Long address in a suggestion
 - **WHEN** an example question contains a full address
 - **THEN** it wraps within its box
+
+### Requirement: Experimental-use disclaimer
+The system SHALL show a persistent, non-dismissible notice in a footer below the chat on every screen size stating that this is an experimental personal project, is not audited, is not meant for production or real funds, that data is read live from public endpoints, and that transactions must be verified in the wallet, with a link to the full disclaimer (DISCLAIMER.md).
+
+#### Scenario: Notice always visible
+- **WHEN** the user opens the app in any conversation, in light or dark theme
+- **THEN** the notice is shown in the footer below the chat input and cannot be closed

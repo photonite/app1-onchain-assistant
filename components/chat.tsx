@@ -323,7 +323,6 @@ export function Chat({ id, initialMessages }: { id: string; initialMessages: Cha
             </button>
           )}
         </div>
-        <p className="mt-2 text-center text-xs text-muted">Data is read live from public RPCs. Always verify before sending funds.</p>
       </form>
     </div>
   );
