@@ -71,15 +71,34 @@ The system SHALL show a transaction's status (success, reverted, pending or not 
 - **THEN** the card shows "Pending"
 
 ### Requirement: Token price lookups
-The system SHALL answer price questions for ETH, BTC, LINK and USDC in US dollars from on-chain Chainlink price feeds on Ethereum, showing the last update time. For any other token it SHALL say no price feed is available and list the supported ones.
+The system SHALL answer price questions for any token in US dollars, naming the source and the time of the price. It SHALL use, in order: Chainlink price feeds on Ethereum for ETH, BTC, LINK and USDC (and for the native ETH of any chain); an on-chain Uniswap V3 quote of the token into USDC on the token's chain; and DefiLlama's public price API where no usable pool exists. When no chain is named it SHALL price the token on Ethereum, except that a symbol with a Chainlink feed uses the feed.
 
-#### Scenario: Supported token
-- **WHEN** the user asks for the price of ETH
-- **THEN** a price card shows the USD price and when the feed last updated
+#### Scenario: Token with a Chainlink feed
+- **WHEN** the user asks for the price of ETH or BTC
+- **THEN** a price card shows the USD price, "Chainlink price feed on Ethereum" and when the feed last updated
 
-#### Scenario: Unsupported token
-- **WHEN** the user asks for the price of a token with no feed
-- **THEN** no card is shown and the reply says no price is available and which tokens are supported
+#### Scenario: Any other token
+- **WHEN** the user asks for the price of PEPE
+- **THEN** a price card shows its dollar price, labelled as a Uniswap V3 pool quote on Ethereum, with enough digits for a very small price
+
+#### Scenario: Token on another chain
+- **WHEN** the user asks for the price of a token on a chain without Uniswap support
+- **THEN** the price comes from DefiLlama and the card says so
+
+#### Scenario: No price available
+- **WHEN** no source knows the token
+- **THEN** no card is shown and the reply says no price could be found for it on that chain
+
+#### Scenario: Testnets
+- **WHEN** the user asks for a price on a testnet
+- **THEN** the reply says testnet coins and tokens have no market price
+
+### Requirement: Value of an amount
+The system SHALL, when a price question names a quantity ("how much is 3 LINK worth"), show the dollar value of that quantity beside the unit price.
+
+#### Scenario: Quantity given
+- **WHEN** the user asks how much 3 LINK is worth in dollars
+- **THEN** the price card shows "3 LINK is worth" and the total, and the price of one LINK
 
 ### Requirement: Fee estimates in dollars
 The system SHALL show network fees in the chain's native coin and, when that coin is ETH, an approximate US dollar value.

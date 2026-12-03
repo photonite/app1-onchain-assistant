@@ -81,3 +81,22 @@ The system SHALL say when no route exists for a pair on that chain.
 #### Scenario: No pool
 - **WHEN** no Uniswap route can be found
 - **THEN** the reply says it couldn't find a route and that there may be no liquidity
+
+### Requirement: Swap estimates
+The system SHALL work out a swap without preparing a transaction when the user asks how much they would get or need, in either direction: how much of one token an amount of another would fetch, or how much of one token is needed to receive an amount of another. Estimates SHALL come from the same live Uniswap V3 route search as swaps, using exact-output quotes for the second direction, and SHALL show what would be paid, what would be received, the rate, the route and the price impact, with the same price-impact and untrusted-token warnings as swaps. An estimate card SHALL have no execute or simulate controls.
+
+#### Scenario: How much will I get
+- **WHEN** the user asks how much USDC they would get for 2 ETH
+- **THEN** an estimate card shows paying 2 ETH and receiving about the quoted USDC amount, with the rate and route
+
+#### Scenario: How much do I need
+- **WHEN** the user asks how many ETH they need to get 1000 USDC
+- **THEN** an estimate card shows paying the required ETH and receiving exactly 1000 USDC
+
+#### Scenario: Asking to actually swap
+- **WHEN** the user asks to swap, trade or exchange tokens
+- **THEN** a swap card is prepared instead of an estimate
+
+#### Scenario: Unsupported chain or no liquidity
+- **WHEN** the chain has no supported swaps or the pair has no pool
+- **THEN** the user is told so and no card is shown

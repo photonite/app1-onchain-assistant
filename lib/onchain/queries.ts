@@ -9,12 +9,14 @@ import {
   TransactionReceiptNotFoundError,
   zeroAddress,
 } from "viem";
-import type { BalanceCard, Card, Leg, PriceCard, RiskFlag, TokenInfo, TransferCard, TxCard } from "../cards";
+import type { BalanceCard, Card, Leg, RiskFlag, TokenInfo, TransferCard, TxCard } from "../cards";
 import { lookupAddress, lookupName } from "./ens";
+import { estimate } from "./estimate";
+import { chainlinkPrice, tokenPrice } from "./prices";
 import { swap } from "./swap";
 import { wrap } from "./wrap";
 import { TOKENS, toChainInfo } from "./registry";
-import { client, erc20Token, fmt, makeFee, nativeToken, readErc20, readFeed, UserInputError } from "./shared";
+import { client, erc20Token, fmt, makeFee, nativeToken, readErc20, UserInputError } from "./shared";
 import type { ValidatedRequest } from "./validate";
 
 const DEAD = "0x000000000000000000000000000000000000dEaD";
@@ -26,7 +28,9 @@ export async function runQuery(req: ValidatedRequest): Promise<Card> {
     case "tx":
       return tx(req);
     case "price":
-      return price(req.symbol);
+      return req.token && req.chain ? tokenPrice(req.chain, req.token, req.amount) : chainlinkPrice(req.symbol, req.amount);
+    case "estimate":
+      return estimate(req);
     case "transfer":
       return transfer(req);
     case "swap":
@@ -192,17 +196,6 @@ async function tx(req: Extract<ValidatedRequest, { kind: "tx" }>): Promise<TxCar
     legs: legs.slice(0, 8),
     fee: await makeFee(feeWei, req.chain),
     flags,
-  };
-}
-
-async function price(symbol: string): Promise<PriceCard> {
-  const { decimals, answer, updatedAt } = await readFeed(symbol);
-  return {
-    type: "price",
-    symbol,
-    usd: `$${fmt(answer, decimals)}`,
-    updatedAt: new Date(updatedAt * 1000).toISOString(),
-    source: "Chainlink price feed on Ethereum",
   };
 }
 

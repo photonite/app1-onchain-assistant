@@ -2,7 +2,7 @@ import { getAddress, isAddressEqual, type Address, type Hash } from "viem";
 import type { ExtractedIntent } from "../extract-intent";
 import { resolveAnyChain } from "./chains-server";
 import { looksLikeName, resolveName } from "./ens";
-import { PRICE_FEEDS, SUPPORTED_CHAINS, wrappedNativeOf, type ChainEntry } from "./registry";
+import { CHAINS, PRICE_FEEDS, SUPPORTED_CHAINS, wrappedNativeOf, type ChainEntry } from "./registry";
 import { UserInputError } from "./shared";
 import { addressIssue, resolveToken, type ResolvedToken } from "./tokens";
 
@@ -14,7 +14,9 @@ export type ValidatedRequest =
   | { kind: "balance"; chain: ChainEntry; address: Address; name?: string; token: TokenRef }
   | { kind: "name"; name?: string; address?: Address }
   | { kind: "tx"; chain: ChainEntry; hash: Hash }
-  | { kind: "price"; symbol: string }
+  // With `token`+`chain`: any token's price on that chain; without: a Chainlink-feed symbol (ETH, BTC...).
+  | { kind: "price"; symbol: string; chain?: ChainEntry; token?: ResolvedToken; amount?: string }
+  | { kind: "estimate"; chain: ChainEntry; tokenIn: ResolvedToken; tokenOut: ResolvedToken; amount: string; mode: "pay" | "receive" }
   | { kind: "transfer"; chain: ChainEntry; to: Address; toName?: string; amount: string; token: ResolvedToken }
   | { kind: "swap"; chain: ChainEntry; tokenIn: ResolvedToken; tokenOut: ResolvedToken; amount: string }
   | { kind: "wrap"; chain: ChainEntry; mode: "wrap" | "unwrap"; amount: string }
@@ -135,14 +137,39 @@ export async function validateExtraction(e: ExtractedIntent): Promise<Validation
 
   if (e.intent === "token_price") {
     if (!e.token) return { issues: ["Which token's price do you want?"] };
-    const symbol = e.token.trim().toUpperCase();
-    if (!PRICE_FEEDS[symbol]) {
-      return {
-        issues,
-        note: `No on-chain price feed is available for "${e.token}". Supported: ${Object.keys(PRICE_FEEDS).join(", ")}.`,
-      };
+    // Optional quantity: "how much is 2 ETH worth".
+    let amount: string | undefined;
+    if (e.amount) {
+      const parsed = parseAmount(e.amount);
+      if (!parsed.amount) return { issues: [parsed.issue!] };
+      amount = parsed.amount;
     }
-    return { issues, request: { kind: "price", symbol } };
+    const symbol = e.token.trim().toUpperCase();
+    // A well-known symbol (ETH, BTC, LINK, USDC) with no chain named, or that doesn't exist on the
+    // named chain (BTC on Base): the Chainlink feed.
+    const feedOnly = { issues, request: { kind: "price", symbol, amount } } as const;
+    if (PRICE_FEEDS[symbol] && !chain) return feedOnly;
+    // Any other token: price it on the named chain (Ethereum when none is named).
+    const c = chain ?? CHAINS.ethereum;
+    if (PRICE_FEEDS[symbol]) {
+      const found = await resolveToken(c, e.token);
+      return found.token ? { issues, request: { kind: "price", symbol, chain: c, token: found.token, amount } } : feedOnly;
+    }
+    const t = await token(c, e.token);
+    if (!t) return { issues };
+    return { issues, request: { kind: "price", symbol, chain: c, token: t, amount } };
+  }
+
+  if (e.intent === "estimate_swap") {
+    if (!e.token) return { issues: ["Which token would you pay with?"] };
+    if (!e.toToken) return { issues: ["Which token would you receive?"] };
+    const { amount, issue } = parseAmount(e.amount);
+    if (!amount) return { issues: [issue!] };
+    const c = needChain();
+    if (!c) return { issues };
+    const [tokenIn, tokenOut] = await Promise.all([token(c, e.token), token(c, e.toToken)]);
+    if (!tokenIn || !tokenOut) return { issues };
+    return { issues, request: { kind: "estimate", chain: c, tokenIn, tokenOut, amount, mode: e.amountIs === "receive" ? "receive" : "pay" } };
   }
 
   if (e.intent === "transfer") {

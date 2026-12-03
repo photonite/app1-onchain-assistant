@@ -7,7 +7,7 @@ Defines how a user's message becomes a safe, validated request: how intent is un
 ## Requirements
 
 ### Requirement: Intent is understood before answering
-The system SHALL work out, for every message, whether the user wants a balance, token price, swap, transfer, wrap, unwrap, transaction status, ENS lookup, network switch, or general conversation, and SHALL do so before writing the reply. If this understanding fails, the system SHALL still answer.
+The system SHALL work out, for every message, whether the user wants a balance, token price, swap, swap estimate, transfer, wrap, unwrap, transaction status, ENS lookup, network switch, or general conversation, and SHALL do so before writing the reply. If this understanding fails, the system SHALL still answer.
 
 #### Scenario: Actionable request
 - **WHEN** the user asks "swap 1 ETH to USDC on Ethereum"

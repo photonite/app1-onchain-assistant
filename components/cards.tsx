@@ -17,6 +17,7 @@ import type {
   Fee,
   Leg,
   PriceCard,
+  EstimateCard,
   RiskFlag,
   TokenInfo,
   TransferCard,
@@ -288,13 +289,50 @@ function TxView({ card }: { card: TxCard }) {
 
 function PriceView({ card }: { card: PriceCard }) {
   return (
-    <Shell title={`${card.symbol} / USD`}>
+    <Shell title={`${card.symbol} / USD`} chain={card.chain}>
+      {card.total && card.amount && (
+        <div className="mb-2">
+          <div className="text-xs text-muted">
+            {pretty(card.amount)} {card.symbol} is worth
+          </div>
+          <div className="text-xl font-semibold tabular-nums">{card.total}</div>
+        </div>
+      )}
+      <div className="text-xs text-muted">1 {card.symbol} =</div>
       <div className="bg-gradient-to-r from-accent-from to-accent-to bg-clip-text text-3xl font-bold tabular-nums text-transparent">
         {card.usd}
       </div>
       <div className="mt-1 text-xs text-muted">
         {card.source} · updated {new Date(card.updatedAt).toLocaleString()}
       </div>
+    </Shell>
+  );
+}
+
+function EstimateView({ card }: { card: EstimateCard }) {
+  const impactBad = card.flags.some((f) => /price impact/i.test(f.label));
+  const receive = card.mode === "receive";
+  return (
+    <Shell title="Estimate: Swap" chain={card.chain}>
+      <Rows>
+        <Row label={receive ? "You would pay" : "Pay"}>
+          <TokenAmount token={card.tokenIn} amount={card.amountIn} chain={card.chain} sign="-" />
+        </Row>
+        <Row label={receive ? "To receive" : "You would receive"}>
+          <TokenAmount token={card.tokenOut} amount={card.amountOut} chain={card.chain} sign="+" />
+        </Row>
+        <Row label="Rate">{card.rate}</Row>
+        <Row label="Route">{card.route}</Row>
+        {card.priceImpact && (
+          <Row label="Price impact">
+            <span className={impactBad ? "font-medium text-amber-600 dark:text-amber-300" : ""}>{card.priceImpact}</span>
+          </Row>
+        )}
+      </Rows>
+      <Flags flags={card.flags} />
+      <p className="mt-3 text-xs text-muted">
+        Estimate from Uniswap V3 pools, read directly from the chain. Nothing was prepared or sent, and the real amounts can differ by the time you swap. Ask me to swap it if you want to go ahead.
+      </p>
     </Shell>
   );
 }
@@ -935,7 +973,7 @@ function SwitchView({ card }: { card: SwitchCard }) {
 
 export function CardView({ card: raw, ctx }: { card: Card; ctx?: ExecContext }) {
   // Upgrade cards saved by older versions (missing newer chain fields).
-  const card = "chain" in raw ? ({ ...raw, chain: completeChainInfo(raw.chain) } as Card) : raw;
+  const card = "chain" in raw && raw.chain ? ({ ...raw, chain: completeChainInfo(raw.chain) } as Card) : raw;
   switch (card.type) {
     case "balance":
       return <BalanceView card={card} />;
@@ -943,6 +981,8 @@ export function CardView({ card: raw, ctx }: { card: Card; ctx?: ExecContext }) 
       return <TxView card={card} />;
     case "price":
       return <PriceView card={card} />;
+    case "estimate":
+      return <EstimateView card={card} />;
     case "transfer":
       return <TransferView card={card} ctx={ctx} />;
     case "swap":

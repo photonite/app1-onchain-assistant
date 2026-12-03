@@ -134,7 +134,7 @@ export async function POST(req: Request) {
       // No chain named: use the connected wallet's network for balances, transfers and swaps.
       if (
         extraction && wallet?.chainName && !extraction.chain &&
-        (["check_balance", "transfer", "swap", "wrap", "unwrap"] as string[]).includes(extraction.intent)
+        (["check_balance", "token_price", "transfer", "swap", "estimate_swap", "wrap", "unwrap"] as string[]).includes(extraction.intent)
       ) {
         extraction = {
           ...extraction,

@@ -47,22 +47,61 @@ const quoterAbi = [
       { name: "gasEstimate", type: "uint256" },
     ],
   },
+  {
+    type: "function",
+    name: "quoteExactOutputSingle",
+    stateMutability: "view",
+    inputs: [
+      {
+        name: "params",
+        type: "tuple",
+        components: [
+          { name: "tokenIn", type: "address" },
+          { name: "tokenOut", type: "address" },
+          { name: "amount", type: "uint256" },
+          { name: "fee", type: "uint24" },
+          { name: "sqrtPriceLimitX96", type: "uint160" },
+        ],
+      },
+    ],
+    outputs: [
+      { name: "amountIn", type: "uint256" },
+      { name: "sqrtPriceX96After", type: "uint160" },
+      { name: "initializedTicksCrossed", type: "uint32" },
+      { name: "gasEstimate", type: "uint256" },
+    ],
+  },
+  {
+    type: "function",
+    name: "quoteExactOutput",
+    stateMutability: "view",
+    inputs: [
+      { name: "path", type: "bytes" },
+      { name: "amountOut", type: "uint256" },
+    ],
+    outputs: [
+      { name: "amountIn", type: "uint256" },
+      { name: "sqrtPriceX96AfterList", type: "uint160[]" },
+      { name: "initializedTicksCrossedList", type: "uint32[]" },
+      { name: "gasEstimate", type: "uint256" },
+    ],
+  },
 ] as const;
 
 const SLIPPAGE_BPS = 50; // 0.5%
 const GAS_OVERHEAD = BigInt(80000); // router + token transfers on top of the pools' gas
 
-type Route = { tokens: Address[]; fees: number[] };
+export type Route = { tokens: Address[]; fees: number[] };
 type Quote = { route: Route; amountOut: bigint; gas: bigint };
 
 // BNB Chain's Uniswap V3 uses a 0.25% tier where other chains use 0.3%.
 const feeTiers = (entry: ChainEntry) => (entry.key === "bsc" ? [100, 500, 2500, 10000] : [100, 500, 3000, 10000]);
 // Readable exchange rate: fewer decimals for bigger numbers.
-function fmtRate(raw: bigint, decimals: number): string {
+export function fmtRate(raw: bigint, decimals: number): string {
   const n = Number(formatUnits(raw, decimals));
   return n.toLocaleString("en-US", { maximumFractionDigits: n >= 1000 ? 2 : n >= 1 ? 4 : 8 });
 }
-const feeLabel = (fee: number) => `${fee / 10000}%`;
+export const feeLabel = (fee: number) => `${fee / 10000}%`;
 
 function packedPath(route: Route): Hex {
   const types: ("address" | "uint24")[] = [];
@@ -101,7 +140,7 @@ async function quoteAll(c: PublicClient, cfg: SwapConfig, routes: Route[], amoun
 }
 
 // Best direct pool or two-hop route (through the wrapped native token or a stablecoin).
-async function bestRoute(c: PublicClient, entry: ChainEntry, cfg: SwapConfig, tokenIn: Address, tokenOut: Address, amountIn: bigint) {
+export async function bestRoute(c: PublicClient, entry: ChainEntry, cfg: SwapConfig, tokenIn: Address, tokenOut: Address, amountIn: bigint) {
   const fees = feeTiers(entry);
   const routes: Route[] = fees.map((f) => ({ tokens: [tokenIn, tokenOut], fees: [f] }));
   const connectors = [cfg.wrappedNative, ...cfg.connectors].filter(
@@ -112,6 +151,38 @@ async function bestRoute(c: PublicClient, entry: ChainEntry, cfg: SwapConfig, to
   }
   const quotes = await quoteAll(c, cfg, routes, amountIn);
   return quotes.reduce<Quote | undefined>((best, q) => (!best || q.amountOut > best.amountOut ? q : best), undefined);
+}
+
+// Exact-output quotes: how much of `tokenIn` is needed to receive `amountOut` of `tokenOut`.
+// Routes are the same candidates as for exact-input; the contract wants their paths reversed.
+export async function bestRouteForOutput(c: PublicClient, entry: ChainEntry, cfg: SwapConfig, tokenIn: Address, tokenOut: Address, amountOut: bigint) {
+  const fees = feeTiers(entry);
+  const routes: Route[] = fees.map((f) => ({ tokens: [tokenIn, tokenOut], fees: [f] }));
+  const connectors = [cfg.wrappedNative, ...cfg.connectors].filter(
+    (m, i, all) => all.findIndex((x) => isAddressEqual(x, m)) === i && !isAddressEqual(m, tokenIn) && !isAddressEqual(m, tokenOut),
+  );
+  for (const mid of connectors) {
+    for (const f1 of fees) for (const f2 of fees) routes.push({ tokens: [tokenIn, mid, tokenOut], fees: [f1, f2] });
+  }
+  const calls = routes.map((r) => {
+    const reversed: Route = { tokens: [...r.tokens].reverse(), fees: [...r.fees].reverse() };
+    return r.fees.length === 1
+      ? ({
+          address: cfg.quoter,
+          abi: quoterAbi,
+          functionName: "quoteExactOutputSingle",
+          args: [{ tokenIn: r.tokens[0], tokenOut: r.tokens[1], amount: amountOut, fee: r.fees[0], sqrtPriceLimitX96: BigInt(0) }],
+        } as const)
+      : ({ address: cfg.quoter, abi: quoterAbi, functionName: "quoteExactOutput", args: [packedPath(reversed), amountOut] } as const);
+  });
+  const results = await c.multicall({ contracts: calls, allowFailure: true });
+  let best: { route: Route; amountIn: bigint } | undefined;
+  results.forEach((res, i) => {
+    if (res.status !== "success") return;
+    const amountIn = (res.result as readonly unknown[])[0] as bigint;
+    if (amountIn > BigInt(0) && (!best || amountIn < best.amountIn)) best = { route: routes[i], amountIn };
+  });
+  return best;
 }
 
 export function swapChainNames(): string[] {

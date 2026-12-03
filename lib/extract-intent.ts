@@ -8,7 +8,7 @@ import { buildExtractPrompt, type WalletInfo } from "./prompts";
 // names first (token, then the amount of it) come before the details derived from them.
 export const intentSchema = z.object({
   intent: z
-    .enum(["check_balance", "token_price", "swap", "transfer", "tx_status", "switch_chain", "wrap", "unwrap", "name_lookup", "other"])
+    .enum(["check_balance", "token_price", "swap", "estimate_swap", "transfer", "tx_status", "switch_chain", "wrap", "unwrap", "name_lookup", "other"])
     .describe("What the user wants to do"),
   name: z
     .string()
@@ -26,6 +26,10 @@ export const intentSchema = z.object({
     .string()
     .optional()
     .describe("The quantity of `token` that is stated, as a plain number like 1.5 (no commas or symbols). E.g. '1' in 'swap 1 ETH', '50' in 'send 50 USDC'"),
+  amountIs: z
+    .enum(["pay", "receive"])
+    .optional()
+    .describe("For estimate_swap only: whether `amount` is what the user would PAY (of `token`) or wants to RECEIVE (of `toToken`). Default pay."),
   chain: z
     .string()
     .optional()

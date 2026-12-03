@@ -7,7 +7,7 @@ Defines how structured answers are presented as cards, and how addresses, hashes
 ## Requirements
 
 ### Requirement: Answers are shown as cards
-The system SHALL present lookups and prepared actions as typed cards (balance, transaction, price, transfer, swap, wrap, network switch and ENS) shown above the assistant's short written reply, each labelled with its network where one applies.
+The system SHALL present lookups and prepared actions as typed cards (balance, transaction, price, swap estimate, transfer, swap, wrap, network switch and ENS) shown above the assistant's short written reply, each labelled with its network where one applies.
 
 #### Scenario: Balance answer
 - **WHEN** the user asks for a balance
@@ -59,3 +59,14 @@ The system SHALL show a price card with the pair, a prominent dollar price, the 
 #### Scenario: ETH price
 - **WHEN** the user asks for the price of ETH
 - **THEN** the card shows "ETH / USD", the price, "Chainlink price feed on Ethereum" and the update time
+
+#### Scenario: Price of an amount
+- **WHEN** the user asks how much 3 LINK is worth
+- **THEN** the card also shows the total value of 3 LINK above the unit price, and the network when the price is of a token on a specific chain
+
+### Requirement: Swap estimate card
+The system SHALL show a swap estimate as a card titled "Estimate: Swap" with the amount paid and received (each with token icon and controls), the rate, the route, the price impact and any warnings, and a note that nothing was prepared or sent. When the user asked how much they need to receive an amount, the labels SHALL read "You would pay" and "To receive".
+
+#### Scenario: Estimate card
+- **WHEN** the user asks how much USDC 2 ETH would fetch
+- **THEN** the card shows "Pay" 2 ETH and "You would receive" the USDC amount, and no execute button

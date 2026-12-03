@@ -56,6 +56,26 @@ export type PriceCard = {
   usd: string;
   updatedAt: string;
   source: string;
+  chain?: ChainInfo; // set when the price is of a token on a specific chain
+  token?: TokenInfo;
+  amount?: string; // "how much is <amount> worth": the quantity priced...
+  total?: string; // ...and its USD value
+};
+
+// A swap worked out without preparing a transaction: either how much you would
+// receive for an amount ("pay"), or how much you would need to pay for an amount ("receive").
+export type EstimateCard = {
+  type: "estimate";
+  chain: ChainInfo;
+  mode: "pay" | "receive";
+  tokenIn: TokenInfo;
+  tokenOut: TokenInfo;
+  amountIn: string;
+  amountOut: string;
+  rate: string;
+  route: string;
+  priceImpact?: string;
+  flags: RiskFlag[];
 };
 
 export type TransferCard = {
@@ -127,7 +147,7 @@ export type NameCard = {
   verified?: boolean; // reverse: the name resolves back to this address
 };
 
-export type Card = BalanceCard | TxCard | PriceCard | TransferCard | SwapCard | WrapCard | SwitchCard | NameCard;
+export type Card = BalanceCard | TxCard | PriceCard | EstimateCard | TransferCard | SwapCard | WrapCard | SwitchCard | NameCard;
 
 // One transaction sent from a card. An action can take several (approve, then swap).
 export type ExecutedTx = { hash: string; label: string; kind: "approval" | "main" };
