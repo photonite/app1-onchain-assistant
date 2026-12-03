@@ -35,6 +35,13 @@ The system SHALL, when the transaction would fail, show "Simulation: this would 
 - **WHEN** a swap quote is too old to meet its minimum received
 - **THEN** the verdict says the price moved and advises asking for a fresh quote
 
+### Requirement: Balance shortfall verdict
+The system SHALL report a failed simulation with the same plain balance explanation used before sending, instead of a raw error, when the wallet cannot cover the amount or the estimated network fee.
+
+#### Scenario: Simulating without enough funds
+- **WHEN** the user simulates a card the wallet cannot afford
+- **THEN** the verdict is a failure that names the token, the balance and the amount needed
+
 ### Requirement: Approval and swap are simulated together
 The system SHALL simulate a swap that needs an approval as the approval followed by the swap in one sequence, and show each step's result.
 

@@ -17,6 +17,30 @@ The system SHALL send a transaction only after the user presses the card's actio
 - **WHEN** the assistant prepares a transfer, swap or wrap card
 - **THEN** nothing is sent until the user executes it
 
+### Requirement: Balance check before sending
+The system SHALL check that the connected wallet holds enough of the token being spent, and enough of the network's native coin for that amount (when it is the native coin) plus the card's estimated network fee, before asking the wallet to confirm anything. The check SHALL use the card's own network regardless of which network the wallet is on, SHALL read balances from the network's public endpoint, and SHALL NOT block the user when balances cannot be read.
+
+#### Scenario: Not enough tokens
+- **WHEN** a wallet holding 3.2 USDC runs a card that sends or sells 5 USDC
+- **THEN** nothing is sent to the wallet and the card shows "Insufficient USDC: you have 3.2 but this needs 5."
+
+#### Scenario: Not enough for fees
+- **WHEN** the wallet holds the token amount but less native coin than the estimated network fee
+- **THEN** the card explains that there is not enough of the native coin for network fees, with the balance and the amount needed
+
+#### Scenario: Native amount plus fee
+- **WHEN** a transfer, wrap or swap spends the native coin and the balance covers the amount but not the amount plus the fee
+- **THEN** the card says what is left is too little for network fees and shows both figures
+
+#### Scenario: Warned before pressing the button
+- **WHEN** a connected wallet's balance is too low for a card that has not been executed
+- **THEN** the card shows the explanation at once and its execute and retry buttons are disabled
+- **AND** the warning clears by itself after the wallet is topped up and the page regains focus
+
+#### Scenario: Balances unreadable
+- **WHEN** the network's endpoint cannot be reached for the balance check
+- **THEN** the card stays usable and the wallet makes the final decision
+
 ### Requirement: Execution progress
 The system SHALL show what is happening while an action runs: waiting for the user to confirm in the wallet, and then waiting for the transaction to be mined, disabling the action button meanwhile.
 

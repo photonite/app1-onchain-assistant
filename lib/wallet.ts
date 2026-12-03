@@ -152,12 +152,73 @@ async function finalize(pub: PublicClient, hash: Hash, account: Address, progres
   if (receipt.status === "reverted") throw await revertError(pub, hash, receipt.blockNumber);
 }
 
+// Not enough balance for the amount (or for the network fee): never reaches the wallet.
+export class FundsError extends Error {}
+
+type Spend = { token: TokenInfo; raw: bigint };
+
+// What a card takes out of the user's wallet (besides the network fee).
+function spendOf(card: TransferCard | SwapCard | WrapCard): Spend {
+  const native: TokenInfo = { symbol: card.chain.nativeSymbol, decimals: card.chain.nativeDecimals };
+  if (card.type === "transfer") {
+    const token = card.token.address ? card.token : { ...card.token, decimals: card.chain.nativeDecimals };
+    return { token, raw: parseUnits(card.amount, token.decimals ?? 18) };
+  }
+  if (card.type === "swap") {
+    const ex = card.exec;
+    return { token: ex.nativeIn ? native : { ...card.tokenIn, address: ex.tokenIn }, raw: BigInt(ex.amountInRaw) };
+  }
+  return { token: card.mode === "wrap" ? native : { ...card.tokenIn, address: card.exec.contract }, raw: BigInt(card.exec.amountRaw) };
+}
+
+// Does `account` hold enough for this card's amount plus its estimated network fee?
+// Returns a user-facing explanation if not. A failed balance read never blocks the user.
+export async function fundsProblem(card: TransferCard | SwapCard | WrapCard, account: Address): Promise<string | undefined> {
+  try {
+    const pub = createPublicClient({ chain: toViemChain(card.chain), transport: http(card.chain.rpc) }) as PublicClient;
+    const { token, raw } = spendOf(card);
+    const nativeSymbol = card.chain.nativeSymbol;
+    const nativeDecimals = card.chain.nativeDecimals;
+    let fee = BigInt(0);
+    try {
+      if (card.fee) fee = parseUnits(card.fee.amount, nativeDecimals);
+    } catch {
+      // unparseable estimate: skip the fee margin
+    }
+    const feeText = fee > BigInt(0) ? ` (plus about ${trim(fee, nativeDecimals)} ${nativeSymbol} for network fees)` : "";
+
+    if (token.address) {
+      const balance = await pub.readContract({ address: token.address as Address, abi: erc20Abi, functionName: "balanceOf", args: [account] });
+      const decimals = token.decimals ?? 18;
+      if (balance < raw) return `Insufficient ${token.symbol}: you have ${trim(balance, decimals)} but this needs ${trim(raw, decimals)}.`;
+    }
+    const nativeSpend = token.address ? BigInt(0) : raw;
+    const native = await pub.getBalance({ address: account });
+    if (native < nativeSpend) {
+      return `Insufficient ${nativeSymbol}: you have ${trim(native, nativeDecimals)} but this needs ${trim(nativeSpend, nativeDecimals)}${feeText}.`;
+    }
+    if (native < nativeSpend + fee) {
+      return nativeSpend > BigInt(0)
+        ? `Not enough ${nativeSymbol} left for network fees: you have ${trim(native, nativeDecimals)}, and this needs ${trim(nativeSpend, nativeDecimals)}${feeText}.`
+        : `Not enough ${nativeSymbol} for network fees: you have ${trim(native, nativeDecimals)} and need about ${trim(fee, nativeDecimals)}.`;
+    }
+  } catch {
+    // can't read balances right now: let the wallet decide
+  }
+}
+
+async function assertFunds(card: TransferCard | SwapCard | WrapCard, account: Address) {
+  const problem = await fundsProblem(card, account);
+  if (problem) throw new FundsError(problem);
+}
+
 // Sends the transfer from the connected wallet. The wallet shows its own
 // confirmation, so nothing is sent without approval there. Resolves once the
 // transaction is mined successfully; throws for any failure.
 export async function sendTransfer(config: Config, card: TransferCard, progress: Progress): Promise<void> {
   const { account, wallet, pub } = await session(config, card.chain);
   const to = getAddress(card.to);
+  await assertFunds(card, account);
   progress.prompt("Confirm in wallet…");
   const hash = card.token.address
     ? await wallet.writeContract({
@@ -215,6 +276,7 @@ export async function executeSwap(config: Config, card: SwapCard, progress: Prog
   const ex = card.exec;
   const router = ex.router as Address;
   const amountIn = BigInt(ex.amountInRaw);
+  await assertFunds(card, account);
 
   if (!ex.nativeIn) {
     const allowance = await pub.readContract({ address: ex.tokenIn as Address, abi: erc20Abi, functionName: "allowance", args: [account, router] });
@@ -244,6 +306,7 @@ export async function executeWrap(config: Config, card: WrapCard, progress: Prog
   const contract = card.exec.contract as Address;
   const amount = BigInt(card.exec.amountRaw);
   const wrapping = card.mode === "wrap";
+  await assertFunds(card, account);
 
   progress.prompt(wrapping ? "Confirm wrap in wallet…" : "Confirm unwrap in wallet…");
   const hash = wrapping
@@ -303,6 +366,12 @@ export async function simulateCard(config: Config, card: TransferCard | SwapCard
     }
     const tx = encodeSwap(card, account);
     calls.push({ label: "Swap", to: tx.to, data: tx.data, value: tx.value });
+  }
+
+  // Not enough balance: say so plainly instead of a raw simulation error.
+  const shortOnFunds = await fundsProblem(card, account);
+  if (shortOnFunds) {
+    return { ok: false, reason: shortOnFunds, changes: [], steps: calls.map((c) => ({ label: c.label, ok: false })) };
   }
 
   let sim;
@@ -388,6 +457,7 @@ function findRevert(e: unknown): { reason?: string } | undefined {
 
 // `mined`: the transaction that failed had already been sent.
 export function walletErrorMessage(e: unknown, mined = false): string {
+  if (e instanceof FundsError) return e.message;
   const err = e as { code?: number; shortMessage?: string; message?: string };
   const text = causes(e).map((c) => `${c.name ?? ""} ${c.shortMessage ?? ""} ${c.message ?? ""} ${c.details ?? ""}`).join(" ");
   if (err.code === 4001 || /user (rejected|denied)|UserRejected/i.test(text)) return "You rejected the request in your wallet.";

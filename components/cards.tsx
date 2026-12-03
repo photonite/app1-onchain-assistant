@@ -28,7 +28,7 @@ import { completeChainInfo } from "@/lib/onchain/chain-info";
 import { recordExecution } from "@/lib/chat-registry";
 import { executionTransactions, mainTransaction } from "@/lib/execution";
 import { getOutcome } from "@/lib/transfer-outcomes";
-import { executeSwap, executeWrap, sendTransfer, simulateCard, switchWalletChain, walletErrorMessage, type Progress, type Simulation } from "@/lib/wallet";
+import { executeSwap, executeWrap, fundsProblem, sendTransfer, simulateCard, switchWalletChain, walletErrorMessage, type Progress, type Simulation } from "@/lib/wallet";
 import { AddressChip, Avatar, ChainContext, CopyButton, ExplorerButton, Tip } from "./web3";
 import { useWalletModal } from "./wallet-button";
 
@@ -515,23 +515,43 @@ function ExecFooter({
   risky,
   chain,
   simulate,
+  funds,
 }: {
   state: SendState;
   txs: ExecutedTx[];
   result?: Result;
   simulate?: () => Promise<Simulation>;
+  // The action to check the wallet's balance against (amount plus network fee).
+  funds?: TransferCard | SwapCard | WrapCard;
   onSend: () => void;
   idleLabel: string;
   doneLabel: string;
   risky: boolean;
   chain: ChainInfo;
 }) {
-  const { isConnected } = useConnection();
+  const { isConnected, address } = useConnection();
   const { openConnect } = useWalletModal();
   const [ack, setAck] = useState(false);
   const [sim, setSim] = useState<SimState>({ step: "idle" });
   const busy = state.step === "waiting" || state.step === "submitted";
   const done = state.step === "success";
+
+  // Check the balance up front, and again whenever the wallet, the action's state or
+  // the browser tab changes, so topping up the wallet lifts the block by itself.
+  const [fundsResult, setShortOnFunds] = useState<string>();
+  const checking = !!funds && !!address && !done && !busy;
+  const shortOnFunds = checking ? fundsResult : undefined;
+  useEffect(() => {
+    if (!checking || !funds || !address) return;
+    let cancelled = false;
+    const run = () => void fundsProblem(funds, address).then((p) => !cancelled && setShortOnFunds(p));
+    run();
+    window.addEventListener("focus", run);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("focus", run);
+    };
+  }, [checking, funds, address, state.step]);
 
   async function runSimulation() {
     if (!simulate) return;
@@ -581,7 +601,7 @@ function ExecFooter({
         ) : state.step === "failed" ? (
           <button
             type="button"
-            disabled={risky && !ack}
+            disabled={(risky && !ack) || !!shortOnFunds}
             onClick={onSend}
             className="inline-flex h-9 items-center gap-2 rounded-full border border-red-500/40 bg-red-500/10 px-5 text-sm font-semibold text-red-700 transition hover:bg-red-500/20 disabled:opacity-40 dark:text-red-300"
           >
@@ -591,7 +611,7 @@ function ExecFooter({
         ) : (
           <button
             type="button"
-            disabled={risky && !ack}
+            disabled={(risky && !ack) || !!shortOnFunds}
             onClick={onSend}
             className="inline-flex h-9 items-center gap-2 rounded-full bg-gradient-to-r from-accent-from to-accent-to px-5 text-sm font-semibold text-black shadow-lg shadow-accent-from/20 transition hover:brightness-110 disabled:opacity-40 disabled:hover:brightness-100"
           >
@@ -611,6 +631,13 @@ function ExecFooter({
         )}
         {state.step === "idle" && txs.length === 0 && sim.step === "idle" && <span className="text-xs text-muted">Your wallet will ask you to confirm.</span>}
       </div>
+
+      {shortOnFunds && !done && !locked && !busy && (
+        <p role="alert" className="mt-3 flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-300">
+          <OctagonAlert className="mt-0.5 size-4 shrink-0" />
+          <span className="min-w-0 break-words">{shortOnFunds}</span>
+        </p>
+      )}
 
       {!done && !locked && !busy && <SimulationPanel state={sim} />}
 
@@ -675,6 +702,7 @@ function TransferView({ card, ctx }: { card: TransferCard; ctx?: ExecContext }) 
         txs={txs}
         result={result}
         simulate={() => simulateCard(config, card)}
+        funds={card}
         onSend={send}
         idleLabel="Send with wallet"
         doneLabel="Transfer confirmed"
@@ -726,6 +754,7 @@ function SwapView({ card, ctx }: { card: SwapCard; ctx?: ExecContext }) {
         txs={txs}
         result={result}
         simulate={() => simulateCard(config, card)}
+        funds={card}
         onSend={send}
         idleLabel={card.exec.nativeIn ? "Swap" : "Approve & swap"}
         doneLabel="Swap confirmed"
@@ -771,7 +800,7 @@ function WrapView({ card, ctx }: { card: WrapCard; ctx?: ExecContext }) {
         )}
       </Rows>
       <Flags flags={card.flags} />
-      <ExecFooter state={state} txs={txs} result={result} simulate={() => simulateCard(config, card)} onSend={send} idleLabel={verb} doneLabel={`${verb} confirmed`} risky={false} chain={card.chain} />
+      <ExecFooter state={state} txs={txs} result={result} simulate={() => simulateCard(config, card)} funds={card} onSend={send} idleLabel={verb} doneLabel={`${verb} confirmed`} risky={false} chain={card.chain} />
       <p className="mt-3 text-xs text-muted">
         {wrapping
           ? `${card.tokenOut.symbol} is ${card.tokenIn.symbol} in a token form that works with DeFi apps. You can unwrap it back at any time.`
