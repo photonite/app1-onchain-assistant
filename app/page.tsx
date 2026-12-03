@@ -7,7 +7,7 @@ import { busyStore, disposeAllChats, disposeChat } from "@/lib/chat-registry";
 import { Sidebar } from "@/components/sidebar";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Toaster } from "@/components/toaster";
-import { TxTrackerButton } from "@/components/tx-panel";
+import { TxSidebar, TxTrackerButton } from "@/components/tx-panel";
 import { WalletButton } from "@/components/wallet-button";
 import {
   conversationStore,
@@ -31,6 +31,7 @@ export default function Home() {
   const mounted = useSyncExternalStore(() => () => {}, () => true, () => false);
   const [chosen, setChosen] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [txOpen, setTxOpen] = useState(false);
 
   // Watch tracked transactions (also resumes any that were pending before a reload).
   useEffect(() => startTracking(), []);
@@ -71,7 +72,7 @@ export default function Home() {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <TxTrackerButton />
+          <TxTrackerButton open={txOpen} onToggle={() => setTxOpen((o) => !o)} />
           <ThemeToggle />
           <WalletButton />
         </div>
@@ -126,6 +127,8 @@ export default function Home() {
             </p>
           </footer>
         </div>
+
+        <TxSidebar open={txOpen} onClose={() => setTxOpen(false)} />
       </div>
       <Toaster />
     </div>

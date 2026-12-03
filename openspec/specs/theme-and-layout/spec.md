@@ -25,7 +25,7 @@ The system SHALL start in the user's saved theme, or their system's light or dar
 - **THEN** the theme follows their system preference
 
 ### Requirement: Page structure
-The system SHALL show a full-width header (logo and name, transactions control, theme control, wallet control) across the top, and below it a split with the history panel on the left and the main chat area, which has a centered chat column with a message list and an input pinned at the bottom, and SHALL set the page title to "Onchain Assistant".
+The system SHALL show a full-width header (logo and name, transactions control, theme control, wallet control) across the top, and below it a split with the history panel on the left, the main chat area, and an optional transactions sidebar on the right; the main chat area has a centered chat column with a message list and an input pinned at the bottom, and SHALL set the page title to "Onchain Assistant".
 
 #### Scenario: Desktop layout
 - **WHEN** the page is wide
