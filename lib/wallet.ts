@@ -4,7 +4,6 @@ import {
   custom,
   encodeFunctionData,
   erc20Abi,
-  formatUnits,
   getAddress,
   http,
   parseAbi,
@@ -18,6 +17,7 @@ import {
 import type { Config } from "wagmi";
 import { getConnection } from "wagmi/actions";
 import type { BalanceChange, ChainInfo, SwapCard, TokenInfo, TransferCard, WrapCard } from "./cards";
+import { fundsProblem, trim } from "./funds";
 import { toViemChain } from "./onchain/chain-info";
 
 type Eip1193 = { request(args: { method: string; params?: unknown[] }): Promise<unknown> };
@@ -106,11 +106,6 @@ async function confirm(pub: PublicClient, hash: Hash) {
   if (receipt.status === "reverted") throw await revertError(pub, hash, receipt.blockNumber);
 }
 
-const trim = (value: bigint, decimals: number) => {
-  const [int, frac = ""] = formatUnits(value, decimals).split(".");
-  const t = frac.slice(0, 8).replace(/0+$/, "");
-  return t ? `${int}.${t}` : int;
-};
 const signed = (value: bigint, decimals: number) => (value > BigInt(0) ? "+" : value < BigInt(0) ? "-" : "") + trim(value < BigInt(0) ? -value : value, decimals);
 
 // Balances just before and just after the transaction's block, for the native coin and
@@ -154,58 +149,6 @@ async function finalize(pub: PublicClient, hash: Hash, account: Address, progres
 
 // Not enough balance for the amount (or for the network fee): never reaches the wallet.
 export class FundsError extends Error {}
-
-type Spend = { token: TokenInfo; raw: bigint };
-
-// What a card takes out of the user's wallet (besides the network fee).
-function spendOf(card: TransferCard | SwapCard | WrapCard): Spend {
-  const native: TokenInfo = { symbol: card.chain.nativeSymbol, decimals: card.chain.nativeDecimals };
-  if (card.type === "transfer") {
-    const token = card.token.address ? card.token : { ...card.token, decimals: card.chain.nativeDecimals };
-    return { token, raw: parseUnits(card.amount, token.decimals ?? 18) };
-  }
-  if (card.type === "swap") {
-    const ex = card.exec;
-    return { token: ex.nativeIn ? native : { ...card.tokenIn, address: ex.tokenIn }, raw: BigInt(ex.amountInRaw) };
-  }
-  return { token: card.mode === "wrap" ? native : { ...card.tokenIn, address: card.exec.contract }, raw: BigInt(card.exec.amountRaw) };
-}
-
-// Does `account` hold enough for this card's amount plus its estimated network fee?
-// Returns a user-facing explanation if not. A failed balance read never blocks the user.
-export async function fundsProblem(card: TransferCard | SwapCard | WrapCard, account: Address): Promise<string | undefined> {
-  try {
-    const pub = createPublicClient({ chain: toViemChain(card.chain), transport: http(card.chain.rpc) }) as PublicClient;
-    const { token, raw } = spendOf(card);
-    const nativeSymbol = card.chain.nativeSymbol;
-    const nativeDecimals = card.chain.nativeDecimals;
-    let fee = BigInt(0);
-    try {
-      if (card.fee) fee = parseUnits(card.fee.amount, nativeDecimals);
-    } catch {
-      // unparseable estimate: skip the fee margin
-    }
-    const feeText = fee > BigInt(0) ? ` (plus about ${trim(fee, nativeDecimals)} ${nativeSymbol} for network fees)` : "";
-
-    if (token.address) {
-      const balance = await pub.readContract({ address: token.address as Address, abi: erc20Abi, functionName: "balanceOf", args: [account] });
-      const decimals = token.decimals ?? 18;
-      if (balance < raw) return `Insufficient ${token.symbol}: you have ${trim(balance, decimals)} but this needs ${trim(raw, decimals)}.`;
-    }
-    const nativeSpend = token.address ? BigInt(0) : raw;
-    const native = await pub.getBalance({ address: account });
-    if (native < nativeSpend) {
-      return `Insufficient ${nativeSymbol}: you have ${trim(native, nativeDecimals)} but this needs ${trim(nativeSpend, nativeDecimals)}${feeText}.`;
-    }
-    if (native < nativeSpend + fee) {
-      return nativeSpend > BigInt(0)
-        ? `Not enough ${nativeSymbol} left for network fees: you have ${trim(native, nativeDecimals)}, and this needs ${trim(nativeSpend, nativeDecimals)}${feeText}.`
-        : `Not enough ${nativeSymbol} for network fees: you have ${trim(native, nativeDecimals)} and need about ${trim(fee, nativeDecimals)}.`;
-    }
-  } catch {
-    // can't read balances right now: let the wallet decide
-  }
-}
 
 async function assertFunds(card: TransferCard | SwapCard | WrapCard, account: Address) {
   const problem = await fundsProblem(card, account);

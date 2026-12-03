@@ -28,7 +28,8 @@ import { completeChainInfo } from "@/lib/onchain/chain-info";
 import { recordExecution } from "@/lib/chat-registry";
 import { executionTransactions, mainTransaction } from "@/lib/execution";
 import { getOutcome } from "@/lib/transfer-outcomes";
-import { executeSwap, executeWrap, fundsProblem, sendTransfer, simulateCard, switchWalletChain, walletErrorMessage, type Progress, type Simulation } from "@/lib/wallet";
+import { fundsProblem } from "@/lib/funds";
+import { executeSwap, executeWrap, sendTransfer, simulateCard, switchWalletChain, walletErrorMessage, type Progress, type Simulation } from "@/lib/wallet";
 import { AddressChip, Avatar, ChainContext, CopyButton, ExplorerButton, Tip } from "./web3";
 import { useWalletModal } from "./wallet-button";
 

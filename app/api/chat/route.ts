@@ -1,5 +1,5 @@
 import { anthropic } from "@ai-sdk/anthropic";
-import { getAddress, isAddress } from "viem";
+import { getAddress, isAddress, type Address } from "viem";
 import {
   convertToModelMessages,
   createUIMessageStream,
@@ -10,6 +10,7 @@ import {
 import { CHAT_CONFIG, MODEL_ID } from "@/lib/config";
 import { friendlyErrorMessage } from "@/lib/errors";
 import { extractIntent, hasUsefulInfo, needsClarification } from "@/lib/extract-intent";
+import { checkFunds } from "@/lib/funds";
 import { runQuery } from "@/lib/onchain/queries";
 import { UserInputError, validateExtraction } from "@/lib/onchain/validate";
 import { executionNote, executionTransactions } from "@/lib/execution";
@@ -168,6 +169,10 @@ export async function POST(req: Request) {
             const result = await runQuery(request);
             writer.write({ type: "data-onchain", data: result });
             onchain = { result };
+            // Transfers, swaps and wraps spend the connected wallet's funds: tell the reply whether it can afford them.
+            if (wallet && (result.type === "transfer" || result.type === "swap" || result.type === "wrap")) {
+              onchain.funds = (await checkFunds(result, wallet.address as Address))?.summary;
+            }
           } catch (error) {
             if (error instanceof UserInputError) {
               sayAndFinish(`I can't run that yet:\n\n- ${error.message}\n\nPlease correct it and try again.`, "validation");

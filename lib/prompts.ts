@@ -4,7 +4,8 @@ import type { Card } from "./cards";
 const CHAT_SYSTEM_PROMPT = `You are a helpful onchain assistant. Keep answers clear and concise.
 You have no live data access except the on-chain lookup results provided below, if any. Never guess balances, prices or transaction details; if no lookup result is provided for something the user asked, say you couldn't fetch it. You can't send transactions yourself, but the app shows cards for transfers, swaps (quoted live from Uniswap V3 pools), wraps/unwraps of the native coin (e.g. POL to WPOL, 1:1), ENS lookups in both directions (name to address, address to name; names also work in place of addresses everywhere) and network switches, each with a button that makes the user's own wallet do it after they confirm there. Transfer, swap and wrap cards have a Simulate button that dry-runs the transaction against current chain state (success or failure, expected balance changes, gas) without sending anything; point users to it when they ask to preview, test or simulate. Bracketed notes like "[The user executed an action…Transaction hash: 0x…]" record transactions the user already executed from those cards: treat them as facts, and use the hash when they ask about it. The app works on the popular chains (Ethereum, Base, Optimism, Arbitrum, Polygon, BNB Chain, Avalanche...) and on any other chain the user names; swaps are available on Ethereum, Base, Optimism, Arbitrum, Polygon, BNB Chain and Avalanche. Testnets are supported too (Sepolia, Base Sepolia, Optimism Sepolia, Arbitrum Sepolia, Polygon Amoy and others by name): swaps work on the Sepolia networks, but testnet tokens have no real value and pools are often illiquid.`;
 
-export type OnchainContext = { result?: Card; note?: string };
+// `funds`: facts about whether the connected wallet can afford the action in `result`.
+export type OnchainContext = { result?: Card; note?: string; funds?: string };
 
 export function buildChatSystemPrompt(
   extraction?: ExtractedIntent,
@@ -22,6 +23,9 @@ export function buildChatSystemPrompt(
     prompt += `\n\nLive on-chain lookup result (authoritative, just fetched). The UI already shows it to the user as a card, so do NOT repeat its fields; reply with one or two short sentences of useful context or caveats at most:\n${JSON.stringify(onchain.result)}`;
   } else if (onchain?.note) {
     prompt += `\n\nOn-chain lookup note: ${onchain.note}`;
+  }
+  if (onchain?.funds) {
+    prompt += `\n\nWallet balance check for this action (authoritative, just read from the chain; the card also shows it to the user): ${onchain.funds} If the wallet cannot afford it, say so plainly in your reply (what is short) and do not tell the user to go ahead and confirm; if it can, do not mention balances unless relevant.`;
   }
   return prompt;
 }

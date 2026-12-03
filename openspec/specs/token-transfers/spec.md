@@ -69,3 +69,22 @@ The system SHALL flag risky recipients on the transfer card: a burn address (hig
 #### Scenario: Delegated wallet
 - **WHEN** the recipient is an ordinary wallet that delegates to contract code
 - **THEN** it is described as a delegated account, not as a smart contract
+
+### Requirement: Reply knows whether the wallet can afford the action
+The system SHALL, when a wallet is connected and a transfer, swap or wrap card is prepared, read the wallet's balance of the token spent and of the native coin on the card's network, and SHALL give the written reply the balances, the amount needed and the verdict, so the reply agrees with the card. When the wallet cannot afford the action the reply SHALL say what is short and SHALL NOT tell the user to go ahead and confirm; when it can, the reply SHALL NOT dwell on balances.
+
+#### Scenario: Not enough tokens
+- **WHEN** a wallet holding 42.19 USDC asks to send 500 USDC
+- **THEN** the reply states the wallet holds 42.19 USDC and the transfer needs 500, and suggests a smaller amount or getting more USDC
+
+#### Scenario: Enough funds
+- **WHEN** the wallet holds enough for the amount and fee
+- **THEN** the reply does not raise balances
+
+#### Scenario: No wallet connected
+- **WHEN** no wallet is connected
+- **THEN** no balance is checked and the reply says nothing about the user's funds
+
+#### Scenario: Balances unreadable
+- **WHEN** the balances cannot be read
+- **THEN** the reply is written without balance information and does not guess
