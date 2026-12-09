@@ -26,9 +26,9 @@ describe("modelLabel", () => {
 
 describe("modelsInUse", () => {
   it("shows the default for every job when nothing is set", () => {
-    const all = "Claude Sonnet 5.5";
-    expect(modelsInUse()).toEqual({ extract: all, chat: all, title: all, suggest: all });
-    expect(describeModels(modelsInUse())).toBe("Claude Sonnet 5.5 (reads, replies, titles, suggestions)");
+    const s = "Claude Sonnet 5.5";
+    expect(modelsInUse()).toEqual({ extract: s, chat: s, title: "Claude Haiku 5.5", suggest: s });
+    expect(describeModels(modelsInUse())).toBe("Claude Sonnet 5.5 (reads, replies, suggestions) · Claude Haiku 5.5 (titles)");
   });
 
   it("groups jobs by model when they differ", () => {

@@ -132,3 +132,70 @@ describe("replaceBetweenMarkers", () => {
     expect(() => replaceBetweenMarkers("no markers", "x")).toThrow(/report:start/);
   });
 });
+
+describe("per-task and setup tables", () => {
+  const limits = { tokensPerDay: 100_000, requestsPerDay: 15 };
+  const attemptsOf = (n: number, ok: number, category: string, cost: number): Attempt[] =>
+    Array.from({ length: n }, (_, i) => ({ category, heldOut: false, ok: i < ok, noResult: false, costUsd: cost, latencyMs: 100 }));
+  const summary = (model: string, hostileOk: number, cost: number) =>
+    summarizeModel(model, 3, [...attemptsOf(9, 9, "normal", cost), ...attemptsOf(3, hostileOk, "hostile", cost)]);
+  const tasks = {
+    title: { date: "2026-12-11", models: [summary("claude-sonnet-5-5", 3, 0.002), summary("claude-haiku-5-5", 3, 0.0002)] },
+  };
+
+  it("renders a per-task table with its rules and decision, and lists what is not measured", () => {
+    const out = renderReport({ date: "d", usage: [], tasks, limits, pricesAsOf: "x" });
+    expect(out).toContain("### Model comparison per task");
+    expect(out).toContain("#### Titles");
+    expect(out).toContain("2 to 6 words");
+    expect(out).toContain("Cheapest: `claude-haiku-5-5`");
+    expect(out).toContain("Not measured yet: Follow-up suggestions, Replies.");
+    expect(out).not.toContain("Nothing has been measured yet");
+  });
+
+  it("the hostile guard blocks a cheaper model that follows injected text", () => {
+    const out = renderReport({
+      date: "d", usage: [], limits, pricesAsOf: "x",
+      tasks: { suggest: { date: "d", models: [summary("claude-sonnet-5-5", 3, 0.002), summary("claude-haiku-5-5", 2, 0.0002)] } },
+    });
+    expect(out).toContain("Qualifying: `claude-sonnet-5-5`. Cheapest: `claude-sonnet-5-5`");
+  });
+
+  it("states the reply table measures compliance, not quality of writing", () => {
+    const out = renderReport({ date: "d", usage: [], limits, pricesAsOf: "x", tasks: { chat: { date: "d", models: [summary("m", 3, 0.01)] } } });
+    expect(out).toContain("not how well the reply reads");
+  });
+
+  it("says the task comparison is missing while still writing the other tables", () => {
+    const out = renderReport({ date: "d", usage: [call(), turn()], limits, pricesAsOf: "x" });
+    expect(out).toContain("Cost and latency per call");
+    expect(out).toContain("Model comparison per task");
+    expect(out).toContain("yarn compare --yes --task all");
+    expect(out).toContain("yarn scenario --yes --setup");
+  });
+
+  it("renders one row per setup with models, cost and turn time", () => {
+    const run = (name: string, model: string, cost: number, total: number) => ({
+      name, description: name,
+      records: [call({ model, costUsd: cost, turnId: "t1" }), call({ kind: "extract", model, costUsd: cost, turnId: "t1" }), turn({ totalMs: total })],
+    });
+    const out = renderReport({ date: "d", usage: [], limits, pricesAsOf: "x", setups: [run("all-opus", "claude-opus-5-5", 0.02, 5000), run("all-sonnet", "claude-sonnet-5-5", 0.01, 3000)] });
+    expect(out).toContain("### Whole-conversation setups");
+    expect(out).toContain("| all-opus | `claude-opus-5-5` (all tasks) | $0.0400 |");
+    expect(out).toContain("| all-sonnet | `claude-sonnet-5-5` (all tasks) | $0.0200 |");
+    expect(out).toContain("3000 ms");
+  });
+
+  it("lists each task's model when a setup mixes models", () => {
+    const records = [call({ kind: "chat", model: "claude-sonnet-5-5" }), call({ kind: "suggest", model: "claude-haiku-5-5" }), turn()];
+    const out = renderReport({ date: "d", usage: [], limits, pricesAsOf: "x", setups: [{ name: "defaults", description: "d", records }] });
+    expect(out).toContain("Reply: `claude-sonnet-5-5`; Follow-up suggestions: `claude-haiku-5-5`");
+  });
+
+  it("replacing the markers with the rendered report is idempotent", () => {
+    const doc = `a\n${REPORT_START}\nold\n${REPORT_END}\nb`;
+    const body = renderReport({ date: "d", usage: [call(), turn()], tasks, limits, pricesAsOf: "x" });
+    const once = replaceBetweenMarkers(doc, body);
+    expect(replaceBetweenMarkers(once, body)).toBe(once);
+  });
+});

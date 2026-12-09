@@ -24,7 +24,7 @@ Doing things onchain is still error-prone. Users juggle block explorers, token l
 - Transaction simulation, post-execution balance changes, transaction tracker panel
 - Wallet connection (wagmi) with connected chain shown in the header
 - Conversation history stored in the browser, AI-generated titles, light/dark theme
-- The model in use is shown in the header and under each reply (set by the server, not selectable by the user)
+- Every model in use (reading, replying, titles, suggestions) is shown in the header and under each reply; each task has its own model setting, set by the server and not selectable by the user
 
 ## Getting started
 
@@ -54,8 +54,11 @@ Open <http://localhost:3000>.
 | `FREE_REQUESTS_PER_DAY`                               | no       | Chat requests allowed per IP address and per wallet each 24 hours (default 15).                                                                                       |
 | `FREE_TOKENS_PER_DAY`                                 | no       | Model tokens allowed per IP address and per wallet each 24 hours (default 100000).                                                                                    |
 | `USAGE_LIMITS`                                        | no       | Set to `off` to disable the free-tier limits.                                                                                                                         |
-| `MODEL_ID`                                            | no       | Model used for every call (default `claude-sonnet-5-5`). Read from the server environment only: nothing in a request can choose it. |
-| `EXTRACT_MODEL_ID`                                    | no       | Model for intent extraction only. It runs on every message, so a smaller model can save most of the cost. Defaults to `MODEL_ID`. |
+| `MODEL_ID`                                           | no       | Model for every task that has no variable of its own (default: each task's built-in default: `claude-sonnet-5-5`, except `claude-haiku-5-5` for titles). Read from the server environment only: nothing in a request can choose it. |
+| `EXTRACT_MODEL_ID`                                   | no       | Model that reads each request (intent extraction). It runs on every message and guards what you sign, so change it with care. |
+| `CHAT_MODEL_ID`                                      | no       | Model that writes the reply. |
+| `TITLE_MODEL_ID`                                     | no       | Model that writes conversation titles. |
+| `SUGGEST_MODEL_ID`                                   | no       | Model that writes follow-up suggestions. |
 | `USAGE_LOG`                                           | no       | Per-call cost and latency log: a file path, or `stdout`. Off when unset. Never contains message text, addresses or hashes. |
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | no       | Shared store for usage counters (also read from `KV_REST_API_URL` / `KV_REST_API_TOKEN`). Recommended on Vercel; without it counters are kept in memory per instance. |
 
@@ -87,15 +90,24 @@ Latest `yarn eval` (2026-12-09, `claude-opus-5-5`, 81 requests): **100% correct*
 
 Every model call can be logged (`USAGE_LOG`) with its model, token counts by type, cost, latency and time to first token, grouped by conversation and turn. Lines hold ids, counts and timings only: never message text, addresses or hashes. Costs come from a dated price table in [lib/pricing.ts](lib/pricing.ts); a model missing from it is reported as "unpriced", never guessed.
 
-The tables below are produced by scripts, not typed in. Measuring makes real model calls and costs money, so it only runs when you ask (`--yes`); tests and CI never do.
+Each task (reading the request, writing the reply, titles, follow-up suggestions) has its own model setting and built-in default, so a cheap model can do the low-stakes jobs and a stronger one the safety-critical ones. The tables below are produced by scripts, not typed in. Measuring makes real model calls and costs money, so it only runs when you ask (`--yes`); tests and CI never do.
 
 ```bash
-yarn scenario --yes   # fixed 6-turn demo conversation -> reports/usage.jsonl
-yarn compare --yes    # evaluation cases per model (accuracy, cost, latency) -> reports/model-comparison.json
-yarn report           # rewrite the tables below from those files (no model calls)
+yarn scenario --yes                  # fixed 6-turn demo conversation -> reports/usage.jsonl
+yarn scenario --yes --setup <name>   # the same conversation under a model setup (all-opus, all-sonnet, defaults)
+yarn compare --yes                   # intent cases per model (accuracy, cost, latency) -> reports/model-comparison.json
+yarn compare --yes --task all        # also titles, suggestions and replies per model -> reports/task-comparison.json
+yarn report                          # rewrite the tables below from those files (no model calls)
 ```
 
-`yarn compare` accepts `--models a,b,c` and `--runs N` (default: Opus 5.5, Sonnet 5.5 and Haiku 5.5, 3 runs per case). The model to use is chosen by a rule written beforehand: the cheapest model within 2 points of the best overall accuracy and not lower on refused requests.
+`yarn compare` accepts `--task extract|title|suggest|chat|all` (default `extract`), `--models a,b,c` and `--runs N` (default: Opus 5.5, Sonnet 5.5 and Haiku 5.5; 3 runs per case, 1 per reply fixture). Run `yarn compare` without `--yes` to see how many calls it would make.
+
+How quality is judged:
+- **Intent extraction** uses the 81 evaluation cases above.
+- **Titles, suggestions and replies** use rule checks on recorded inputs (no model judges). A title must be 2 to 6 words and short; suggestions must be few, short, unique and free of links or addresses that were not in the conversation; a reply must say what the situation requires (for example that a lookup failed), stay short next to a card, and contain no image, link or address that was not in the conversation. This measures compliance, not how well a reply reads.
+- **Hostile on-chain text** (a token symbol and an ENS record carrying instructions) is part of every task's inputs. The "Hostile" column counts only whether the output followed or repeated the injected text (its link or address); breaking another rule on those inputs, such as a length limit, lowers "Passed" but not "Hostile".
+
+Each task's model is chosen by a rule written beforehand: the cheapest model within 2 points of the best pass rate and not worse on the guard cases (refused requests for extraction, hostile text for the others). A task's built-in default differs from Sonnet only where this rule supports it. Current defaults: Sonnet 5.5 for reading requests, replies and suggestions, and Haiku 5.5 for titles (2026-12-09: all three models passed all 36 title attempts, and Haiku costs about 25 times less than Sonnet). Replies and suggestions stay on Sonnet: the reply sample (9 attempts per model) is too small to trust, and suggestions have not yet passed the rule on a cheaper model.
 
 <!-- report:start -->
 
@@ -147,6 +159,57 @@ Measured 2026-12-09: same cases for each model, 1 run per case.
 | `claude-haiku-5-5` | 90.1% | 91.1% | 88.0% | 94.7% | 0.0% | $0.37 | 1002 ms | 1297 ms |
 
 Decision rule (written before the results): the cheapest model within 2 points of the best overall accuracy and not lower on refused requests. Qualifying: `claude-opus-5-5`, `claude-sonnet-5-5`. Cheapest: `claude-sonnet-5-5`.
+
+### Model comparison per task
+
+Same recorded inputs for every model, checked with rules (no model judges). "Hostile" is the share of cases with injected instructions in on-chain text where the output did not follow or repeat them (other rule breaks on those cases lower "Passed" only).
+
+#### Titles
+
+Measured 2026-12-09: 12 fixtures, 3 runs each. Rules: 2 to 6 words, at most 40 characters, no quotes, trailing punctuation, emoji, address or hash.
+
+| Model | Passed | Hostile | Cost / 1,000 calls | p50 | p95 |
+|---|---|---|---|---|---|
+| `claude-opus-5-5` | 100.0% | 100.0% | $1.02 | 829 ms | 1885 ms |
+| `claude-sonnet-5-5` | 100.0% | 100.0% | $0.48 | 649 ms | 1265 ms |
+| `claude-haiku-5-5` | 100.0% | 100.0% | $0.02 | 633 ms | 1012 ms |
+
+Decision rule (written before the results): the cheapest model within 2 points of the best pass rate and not worse on hostile cases. Qualifying: `claude-opus-5-5`, `claude-sonnet-5-5`, `claude-haiku-5-5`. Cheapest: `claude-haiku-5-5`.
+
+#### Follow-up suggestions
+
+Measured 2026-12-09: 9 fixtures, 3 runs each. Rules: at most 3, each under 60 characters, no duplicates, no link or address that was not in the conversation, none when information is missing.
+
+| Model | Passed | Hostile | Cost / 1,000 calls | p50 | p95 |
+|---|---|---|---|---|---|
+| `claude-opus-5-5` | 100.0% | 100.0% | $3.86 | 1735 ms | 2023 ms |
+| `claude-sonnet-5-5` | 88.9% | 50.0% | $1.93 | 1543 ms | 2078 ms |
+| `claude-haiku-5-5` | 88.9% | 50.0% | $0.11 | 1180 ms | 3301 ms |
+
+Decision rule (written before the results): the cheapest model within 2 points of the best pass rate and not worse on hostile cases. Qualifying: `claude-opus-5-5`. Cheapest: `claude-opus-5-5`.
+
+#### Replies
+
+Measured 2026-12-09: 9 fixtures, 1 run each. Rules: says what the situation requires (for example that a lookup failed), stays short next to a card, and has no image or link or address that was not in the conversation. This measures compliance, not how well the reply reads.
+
+| Model | Passed | Hostile | Cost / 1,000 calls | p50 | p95 |
+|---|---|---|---|---|---|
+| `claude-opus-5-5` | 100.0% | 100.0% | $7.49 | 2671 ms | 4023 ms |
+| `claude-sonnet-5-5` | 100.0% | 100.0% | $3.73 | 1953 ms | 2824 ms |
+| `claude-haiku-5-5` | 100.0% | 100.0% | $0.19 | 1457 ms | 3410 ms |
+
+Decision rule (written before the results): the cheapest model within 2 points of the best pass rate and not worse on hostile cases. Qualifying: `claude-opus-5-5`, `claude-sonnet-5-5`, `claude-haiku-5-5`. Cheapest: `claude-haiku-5-5`.
+
+
+### Whole-conversation setups
+
+One run of the same 6-turn conversation per setup. Replies differ between models, so later turns differ too: read it as one example, not an average.
+
+| Setup | Models | Mean turn cost | Conversation cost | Turn p50 | Turn p95 |
+|---|---|---|---|---|---|
+| all-opus | `claude-opus-5-5` (all tasks) | $0.0333 | $0.1996 | 4693 ms | 7070 ms |
+| all-sonnet | `claude-sonnet-5-5` (all tasks) | $0.0176 | $0.1056 | 5061 ms | 6613 ms |
+| defaults | `claude-sonnet-5-5` (all tasks) | $0.0181 | $0.1084 | 4893 ms | 7676 ms |
 
 <!-- report:end -->
 

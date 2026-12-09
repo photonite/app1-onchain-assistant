@@ -1,49 +1,54 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { chatConfig, extractIntentConfig } from "@/lib/config";
-import { DEFAULT_MODEL, modelFor, sampling } from "@/lib/models";
+import { DEFAULT_MODEL, modelFor, sampling, TASK_DEFAULTS } from "@/lib/models";
 
-const saved = { main: process.env.MODEL_ID, extract: process.env.EXTRACT_MODEL_ID };
+const VARS = ["MODEL_ID", "EXTRACT_MODEL_ID", "CHAT_MODEL_ID", "TITLE_MODEL_ID", "SUGGEST_MODEL_ID"] as const;
+const KINDS = ["extract", "chat", "title", "suggest"] as const;
+const saved = Object.fromEntries(VARS.map((v) => [v, process.env[v]]));
 beforeEach(() => {
-  delete process.env.MODEL_ID;
-  delete process.env.EXTRACT_MODEL_ID;
+  for (const v of VARS) delete process.env[v];
 });
 afterEach(() => {
-  if (saved.main === undefined) delete process.env.MODEL_ID;
-  else process.env.MODEL_ID = saved.main;
-  if (saved.extract === undefined) delete process.env.EXTRACT_MODEL_ID;
-  else process.env.EXTRACT_MODEL_ID = saved.extract;
+  for (const v of VARS) {
+    if (saved[v] === undefined) delete process.env[v];
+    else process.env[v] = saved[v];
+  }
 });
 
 describe("modelFor", () => {
-  it("uses the default model for every kind when nothing is set", () => {
-    for (const kind of ["extract", "chat", "title", "suggest"] as const) expect(modelFor(kind)).toBe(DEFAULT_MODEL);
+  it("uses each task's built-in default when nothing is set", () => {
+    for (const kind of KINDS) expect(modelFor(kind)).toBe(TASK_DEFAULTS[kind]);
   });
 
-  it("MODEL_ID changes every kind", () => {
-    process.env.MODEL_ID = "claude-sonnet-5-5";
-    for (const kind of ["extract", "chat", "title", "suggest"] as const) expect(modelFor(kind)).toBe("claude-sonnet-5-5");
+  it("built-in defaults: Sonnet, except the title task which a comparison moved to Haiku", () => {
+    expect(TASK_DEFAULTS).toEqual({ extract: DEFAULT_MODEL, chat: DEFAULT_MODEL, title: "claude-haiku-5-5", suggest: DEFAULT_MODEL });
   });
 
-  it("EXTRACT_MODEL_ID changes extraction only", () => {
+  it("MODEL_ID replaces the built-in default of every task", () => {
+    process.env.MODEL_ID = "claude-opus-5-5";
+    for (const kind of KINDS) expect(modelFor(kind)).toBe("claude-opus-5-5");
+  });
+
+  it("each task variable changes only its own task", () => {
+    const names = { extract: "EXTRACT_MODEL_ID", chat: "CHAT_MODEL_ID", title: "TITLE_MODEL_ID", suggest: "SUGGEST_MODEL_ID" } as const;
+    for (const kind of KINDS) {
+      process.env[names[kind]] = "claude-haiku-5-5";
+      for (const other of KINDS) expect(modelFor(other)).toBe(other === kind ? "claude-haiku-5-5" : TASK_DEFAULTS[other]);
+      delete process.env[names[kind]];
+    }
+  });
+
+  it("a task variable beats MODEL_ID, which still covers the other tasks", () => {
+    process.env.MODEL_ID = "claude-opus-5-5";
     process.env.EXTRACT_MODEL_ID = "claude-haiku-5-5";
     expect(modelFor("extract")).toBe("claude-haiku-5-5");
-    expect(modelFor("chat")).toBe(DEFAULT_MODEL);
-    expect(modelFor("title")).toBe(DEFAULT_MODEL);
-    expect(modelFor("suggest")).toBe(DEFAULT_MODEL);
-  });
-
-  it("extraction follows MODEL_ID unless it has its own", () => {
-    process.env.MODEL_ID = "claude-sonnet-5-5";
-    expect(modelFor("extract")).toBe("claude-sonnet-5-5");
-    process.env.EXTRACT_MODEL_ID = "claude-haiku-5-5";
-    expect(modelFor("extract")).toBe("claude-haiku-5-5");
-    expect(modelFor("chat")).toBe("claude-sonnet-5-5");
+    for (const kind of ["chat", "title", "suggest"] as const) expect(modelFor(kind)).toBe("claude-opus-5-5");
   });
 
   it("ignores blank values", () => {
     process.env.MODEL_ID = "   ";
-    process.env.EXTRACT_MODEL_ID = "";
-    expect(modelFor("extract")).toBe(DEFAULT_MODEL);
+    process.env.TITLE_MODEL_ID = "";
+    for (const kind of KINDS) expect(modelFor(kind)).toBe(TASK_DEFAULTS[kind]);
   });
 
   it("takes no input from a request: the signature has only the call kind", () => {
