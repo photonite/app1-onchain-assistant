@@ -20,8 +20,8 @@ describe("modelFor", () => {
     for (const kind of KINDS) expect(modelFor(kind)).toBe(TASK_DEFAULTS[kind]);
   });
 
-  it("built-in defaults: Sonnet, except the title task which a comparison moved to Haiku", () => {
-    expect(TASK_DEFAULTS).toEqual({ extract: DEFAULT_MODEL, chat: DEFAULT_MODEL, title: "claude-haiku-5-5", suggest: DEFAULT_MODEL });
+  it("built-in defaults: Sonnet for reading and replying, Haiku for titles and suggestions (moved by comparisons)", () => {
+    expect(TASK_DEFAULTS).toEqual({ extract: DEFAULT_MODEL, chat: DEFAULT_MODEL, title: "claude-haiku-5-5", suggest: "claude-haiku-5-5" });
   });
 
   it("MODEL_ID replaces the built-in default of every task", () => {

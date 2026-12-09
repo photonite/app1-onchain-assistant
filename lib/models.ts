@@ -15,7 +15,7 @@ export const TASK_DEFAULTS: Record<CallKind, string> = {
   extract: DEFAULT_MODEL,
   chat: DEFAULT_MODEL,
   title: "claude-haiku-5-5", // 100% of 36 attempts passed, about 25x cheaper than Sonnet (2026-12-09)
-  suggest: DEFAULT_MODEL,
+  suggest: "claude-haiku-5-5", // 100% of 27 attempts passed after the prompt fix, about 17x cheaper than Sonnet (2026-12-09)
 };
 
 export const TASK_ENV: Record<CallKind, string> = {

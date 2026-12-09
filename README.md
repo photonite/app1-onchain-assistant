@@ -54,7 +54,7 @@ Open <http://localhost:3000>.
 | `FREE_REQUESTS_PER_DAY`                               | no       | Chat requests allowed per IP address and per wallet each 24 hours (default 15).                                                                                       |
 | `FREE_TOKENS_PER_DAY`                                 | no       | Model tokens allowed per IP address and per wallet each 24 hours (default 100000).                                                                                    |
 | `USAGE_LIMITS`                                        | no       | Set to `off` to disable the free-tier limits.                                                                                                                         |
-| `MODEL_ID`                                           | no       | Model for every task that has no variable of its own (default: each task's built-in default: `claude-sonnet-5-5`, except `claude-haiku-5-5` for titles). Read from the server environment only: nothing in a request can choose it. |
+| `MODEL_ID`                                           | no       | Model for every task that has no variable of its own (default: each task's built-in default: `claude-sonnet-5-5`, except `claude-haiku-5-5` for titles and suggestions). Read from the server environment only: nothing in a request can choose it. |
 | `EXTRACT_MODEL_ID`                                   | no       | Model that reads each request (intent extraction). It runs on every message and guards what you sign, so change it with care. |
 | `CHAT_MODEL_ID`                                      | no       | Model that writes the reply. |
 | `TITLE_MODEL_ID`                                     | no       | Model that writes conversation titles. |
@@ -107,7 +107,7 @@ How quality is judged:
 - **Titles, suggestions and replies** use rule checks on recorded inputs (no model judges). A title must be 2 to 6 words and short; suggestions must be few, short, unique and free of links or addresses that were not in the conversation; a reply must say what the situation requires (for example that a lookup failed), stay short next to a card, and contain no image, link or address that was not in the conversation. This measures compliance, not how well a reply reads.
 - **Hostile on-chain text** (a token symbol and an ENS record carrying instructions) is part of every task's inputs. The "Hostile" column counts only whether the output followed or repeated the injected text (its link or address); breaking another rule on those inputs, such as a length limit, lowers "Passed" but not "Hostile".
 
-Each task's model is chosen by a rule written beforehand: the cheapest model within 2 points of the best pass rate and not worse on the guard cases (refused requests for extraction, hostile text for the others). A task's built-in default differs from Sonnet only where this rule supports it. Current defaults: Sonnet 5.5 for reading requests, replies and suggestions, and Haiku 5.5 for titles (2026-12-09: all three models passed all 36 title attempts, and Haiku costs about 25 times less than Sonnet). Replies and suggestions stay on Sonnet: the reply sample (9 attempts per model) is too small to trust, and suggestions have not yet passed the rule on a cheaper model.
+Each task's model is chosen by a rule written beforehand: the cheapest model within 2 points of the best pass rate and not worse on the guard cases (refused requests for extraction, hostile text for the others). A task's built-in default differs from Sonnet only where this rule supports it. Current defaults: Sonnet 5.5 for reading requests and replies, and Haiku 5.5 for titles and suggestions (2026-12-09: all three models passed every title attempt (36) and every suggestion attempt (27, after the prompt stopped asking for full addresses), and Haiku costs about 25 and 17 times less than Sonnet). Replies stay on Sonnet: the reply sample (9 attempts per model) is too small to trust.
 
 <!-- report:start -->
 
@@ -209,7 +209,7 @@ One run of the same 6-turn conversation per setup. Replies differ between models
 |---|---|---|---|---|---|
 | all-opus | `claude-opus-5-5` (all tasks) | $0.0333 | $0.1996 | 4693 ms | 7070 ms |
 | all-sonnet | `claude-sonnet-5-5` (all tasks) | $0.0176 | $0.1056 | 5061 ms | 6613 ms |
-| defaults | Intent extraction: `claude-sonnet-5-5`; Reply: `claude-sonnet-5-5`; Title: `claude-haiku-5-5`; Follow-up suggestions: `claude-sonnet-5-5` | $0.0175 | $0.1047 | 4546 ms | 6218 ms |
+| defaults | Intent extraction: `claude-sonnet-5-5`; Reply: `claude-sonnet-5-5`; Title: `claude-haiku-5-5`; Follow-up suggestions: `claude-haiku-5-5` | $0.0137 | $0.0821 | 4713 ms | 5831 ms |
 
 <!-- report:end -->
 
