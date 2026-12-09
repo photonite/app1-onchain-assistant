@@ -1,5 +1,5 @@
 import { anthropic } from "@ai-sdk/anthropic";
-import { generateText, Output } from "ai";
+import { generateText, NoOutputGeneratedError, Output } from "ai";
 import { z } from "zod";
 import { EXTRACT_INTENT_CONFIG, MODEL_ID } from "./config";
 import { buildExtractPrompt, type WalletInfo } from "./prompts";
@@ -73,13 +73,22 @@ export async function extractIntent(
   wallet?: WalletInfo,
   onUsage?: (tokens: number) => void,
 ): Promise<ExtractedIntent> {
-  const { output, usage } = await generateText({
-    model: anthropic(MODEL_ID),
-    ...EXTRACT_INTENT_CONFIG,
-    output: Output.object({ schema: intentSchema }),
-    system: buildExtractPrompt(wallet),
-    prompt: conversation,
-  });
+  let output: ExtractedIntent;
+  let usage;
+  try {
+    ({ output, usage } = await generateText({
+      model: anthropic(MODEL_ID),
+      ...EXTRACT_INTENT_CONFIG,
+      output: Output.object({ schema: intentSchema }),
+      system: buildExtractPrompt(wallet),
+      prompt: conversation,
+    }));
+  } catch (error) {
+    // The model declined in plain text instead of returning the structure (forced tool use
+    // isn't available on this model): that is general conversation, not a failure.
+    if (NoOutputGeneratedError.isInstance(error)) return { intent: "other" };
+    throw error;
+  }
   onUsage?.(usage.totalTokens ?? 0);
   // Guard against hallucinated values: they must appear verbatim in the conversation.
   const grounded = { ...output };

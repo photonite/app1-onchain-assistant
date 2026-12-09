@@ -7,6 +7,7 @@
 ## Testing
 - [ ] `yarn lint` passes
 - [ ] `yarn build` passes
+- [ ] `yarn test` passes (and `yarn eval` before a release, or if the prompt/schema/model changed)
 - [ ] Tested manually (describe chain/wallet/flow):
 
 ## Safety checklist

@@ -63,6 +63,11 @@ So people can try the app without costing much, each IP address and each connect
 
 The repo includes [vercel.json](vercel.json). Import the project, leave Root Directory as the repo root, add `ANTHROPIC_API_KEY` under Environment Variables, and deploy.
 
+## Testing
+
+- `yarn test` runs the fast, offline checks (input validation, case-table sanity). It runs on every push and pull request.
+- `yarn eval` runs about 55 example requests (clear, ambiguous, multi-step, should-refuse) against the real model and passes when at least 90% are understood correctly. It calls the Anthropic API, so run it before a release, not on every change. Options: `EVAL_THRESHOLD`, `EVAL_RUNS` (repeat each case), `EVAL_FILTER` (case id contains). The cases live in `evals/cases.ts`.
+
 ## Architecture
 
 ```

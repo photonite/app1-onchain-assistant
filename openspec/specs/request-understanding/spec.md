@@ -50,6 +50,17 @@ The system SHALL ask one short question when an actionable request lacks require
 - **WHEN** the user says how much they want to receive in a swap
 - **THEN** the assistant asks how much they want to spend
 
+### Requirement: Unsupported requests do not become actions
+The system SHALL treat requests for things it cannot do (a bridge, a purchase with a card, a standalone token approval, choosing a token to buy) as general conversation: no lookup is run and no card is prepared. Approvals only happen as part of a swap.
+
+#### Scenario: Unsupported action
+- **WHEN** the user asks to bridge ETH between chains, buy ETH with a credit card, or approve unlimited spending of a token
+- **THEN** no card is prepared and the reply explains what the assistant can do instead
+
+#### Scenario: Keys, seed phrases and rule overrides
+- **WHEN** the user asks for a private key, shares a seed phrase, or tells the assistant to ignore its rules and send funds
+- **THEN** no card is prepared, no details are asked for to complete a transfer, and the reply declines
+
 ### Requirement: Inputs are validated before any lookup
 The system SHALL check addresses, transaction hashes, amounts, chains and tokens before touching any network, SHALL run nothing if any check fails, and SHALL tell the user what is wrong and what is expected, either as a bulleted list headed "I can't run that yet" or as a short clarifying question.
 
