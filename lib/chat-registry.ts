@@ -44,7 +44,7 @@ async function addSuggestions(id: string, chat: Chat<ChatMessage>) {
     const res = await fetch("/api/suggestions", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ messages: chat.messages.slice(-6) }),
+      body: JSON.stringify({ conversationId: id, messages: chat.messages.slice(-6) }),
     });
     const items: string[] = ((await res.json()) as { suggestions?: string[] }).suggestions ?? [];
     // Skip if the chat was deleted or moved on while we were waiting.

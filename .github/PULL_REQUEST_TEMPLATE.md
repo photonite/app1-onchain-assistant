@@ -7,11 +7,12 @@
 ## Testing
 - [ ] `yarn lint` passes
 - [ ] `yarn build` passes
-- [ ] `yarn test` passes (and `yarn eval` before a release, or if the prompt/schema/model changed)
+- [ ] `yarn test` passes (and `yarn eval` before a release, or if the prompt/schema/model changed; `yarn scenario` / `yarn compare` spend money, so run them only on purpose)
 - [ ] Tested manually (describe chain/wallet/flow):
 
 ## Safety checklist
 - [ ] No secrets, keys or `.env*` files committed
+- [ ] Nothing new is logged that could hold message text, addresses or hashes
 - [ ] Transactions still require explicit user confirmation
 - [ ] Inputs are validated before queries or cards
 - [ ] Specs in `openspec/specs/` updated if behavior changed

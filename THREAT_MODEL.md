@@ -124,7 +124,7 @@ The server never holds keys. The model only produces an *intent*; the server val
 5. **Trust in data sources.** RPC (publicnode), the Uniswap token list (`tokens.uniswap.org`, which drives the "trusted" flag), DefiLlama prices and viem's chain list are all trusted without pinning. A compromised list could mark a scam token as trusted. Failed list fetches silently fall back to "untrusted/unknown". *Fix: pin or vendor the list, show data source and age on price cards.*
 6. **Free-tier abuse.** The wallet address used for usage limits is unsigned and IPs can be rotated (documented in SECURITY.md). Cost risk, not fund risk; keep an account-level spending cap on the Anthropic key.
 7. **Server-side request exposure.** The only user-influenced outbound requests are to fixed hosts (RPCs, token list, DefiLlama) and RPC URLs come from static lists, so SSRF risk is low today. Keep it that way: never accept an RPC URL from the user or the model.
-8. **Prompt/model drift.** Behavior depends on the model. The intent evals (`yarn eval`) guard the user's messages, but not hostile onchain text (see §1).
+8. **Prompt/model drift.** Behavior depends on the model. The model is chosen only by the server's `MODEL_ID` / `EXTRACT_MODEL_ID`, never by a request, so a visitor cannot pick a costlier or weaker one; the header badge and per-reply caption show which model answered, so a change is visible. The intent evals (`yarn eval`) guard the user's messages, but not hostile onchain text (see §1).
 9. **Replay and stale state.** Executed cards are locked from re-running, but a card that was only approved, failed, or never sent stays executable indefinitely (see §4 on staleness).
 
 ## Suggested order of work

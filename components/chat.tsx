@@ -11,6 +11,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { getChat, markBusy } from "@/lib/chat-registry";
 import { saveConversation } from "@/lib/history";
+import { describeModels } from "@/lib/models";
 import { CHAINS, resolveChain, toChainInfo } from "@/lib/onchain/registry";
 import type { ChatMessage } from "@/lib/types";
 import { CardView } from "./cards";
@@ -27,6 +28,11 @@ const SUGGESTIONS = [
 function executionFor(message: ChatMessage, i: number) {
   for (const p of message.parts)
     if (p.type === "data-execution" && p.data.cardIndex === i) return p.data;
+}
+
+// The models recorded with a reply (none for replies saved before this was added).
+function modelsOf(message: ChatMessage) {
+  return message.parts.find((p) => p.type === "data-models")?.data;
 }
 
 function chainOf(message: ChatMessage) {
@@ -277,6 +283,10 @@ export function Chat({
                     ) : null,
                   )}
                   {waitingForText && message.id === last?.id && <Thinking />}
+                  {/* Which model(s) wrote this reply. Older saved replies have none. */}
+                  {!(busy && message.id === last?.id) && modelsOf(message) && (
+                    <div className="mt-1 pl-1 text-[11px] text-muted">{describeModels(modelsOf(message)!)}</div>
+                  )}
                   {/* Actions once the reply is done: copy its text, and retry the latest one. */}
                   {!(busy && message.id === last?.id) &&
                     (textOf(message) ||

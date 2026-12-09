@@ -1,7 +1,9 @@
 import { anthropic } from "@ai-sdk/anthropic";
 import { generateText, NoOutputGeneratedError, Output } from "ai";
 import { z } from "zod";
-import { EXTRACT_INTENT_CONFIG, MODEL_ID } from "./config";
+import { extractIntentConfig } from "./config";
+import { modelFor } from "./models";
+import { NO_TRACE, trackCall, type TraceContext } from "./usage-log";
 import { buildExtractPrompt, type WalletInfo } from "./prompts";
 
 // Field order matters: the model fills these in order, so the things a sentence
@@ -72,17 +74,21 @@ export async function extractIntent(
   conversation: string,
   wallet?: WalletInfo,
   onUsage?: (tokens: number) => void,
+  trace: TraceContext = NO_TRACE,
 ): Promise<ExtractedIntent> {
+  const model = modelFor("extract");
   let output: ExtractedIntent;
   let usage;
   try {
-    ({ output, usage } = await generateText({
-      model: anthropic(MODEL_ID),
-      ...EXTRACT_INTENT_CONFIG,
-      output: Output.object({ schema: intentSchema }),
-      system: buildExtractPrompt(wallet),
-      prompt: conversation,
-    }));
+    ({ output, usage } = await trackCall({ kind: "extract", model, trace }, () =>
+      generateText({
+        model: anthropic(model),
+        ...extractIntentConfig(model),
+        output: Output.object({ schema: intentSchema }),
+        system: buildExtractPrompt(wallet),
+        prompt: conversation,
+      }),
+    ));
   } catch (error) {
     // The model declined in plain text instead of returning the structure (forced tool use
     // isn't available on this model): that is general conversation, not a failure.

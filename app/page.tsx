@@ -4,6 +4,7 @@ import { Hexagon, PanelLeft, TriangleAlert } from "lucide-react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Chat } from "@/components/chat";
 import { busyStore, disposeAllChats, disposeChat } from "@/lib/chat-registry";
+import { ModelBadge } from "@/components/model-badge";
 import { Sidebar } from "@/components/sidebar";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Toaster } from "@/components/toaster";
@@ -72,6 +73,7 @@ export default function Home() {
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <ModelBadge />
           <TxTrackerButton open={txOpen} onToggle={() => setTxOpen((o) => !o)} />
           <ThemeToggle />
           <WalletButton />

@@ -15,7 +15,7 @@ export async function ensureTitle(id: string) {
     const res = await fetch("/api/title", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ text: first }),
+      body: JSON.stringify({ text: first, conversationId: id, messageId: conv.messages.find((m) => m.role === "user")?.id }),
     });
     const { title } = (await res.json()) as { title?: string | null };
     if (title) setConversationTitle(id, title, first);

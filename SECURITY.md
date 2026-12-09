@@ -27,6 +27,7 @@ A fuller analysis (prompt injection through onchain data, look-alike tokens and 
 ## Known limitations
 
 - API routes are unauthenticated. Usage is capped per IP address and per wallet (see "Free-tier limits" in the README), but the wallet address is claimed by the browser and not signed, so it can be spoofed, and IPs can be rotated. Without a shared store (`UPSTASH_REDIS_REST_URL`) the counters are per serverless instance and only best-effort. Set a spending limit on your Anthropic account as the final backstop.
+- The model is chosen by the server (`MODEL_ID`, `EXTRACT_MODEL_ID`); a request cannot select one. The optional usage log (`USAGE_LOG`) records ids, token counts, cost and timings only, never message text, addresses, transaction hashes or keys; conversation ids come from the browser and are accepted only as short plain strings.
 - LLM output can be wrong. Treat amounts, recipients and contract addresses in the assistant's text as unverified and confirm them in your wallet.
 - Token and contract data comes from third-party sources (token lists, RPC providers) that may be inaccurate or malicious; risk flags are best-effort, not guarantees.
 - Swap/simulation results are estimates; on-chain conditions can change before inclusion.

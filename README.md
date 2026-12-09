@@ -24,6 +24,7 @@ Doing things onchain is still error-prone. Users juggle block explorers, token l
 - Transaction simulation, post-execution balance changes, transaction tracker panel
 - Wallet connection (wagmi) with connected chain shown in the header
 - Conversation history stored in the browser, AI-generated titles, light/dark theme
+- The model in use is shown in the header and under each reply (set by the server, not selectable by the user)
 
 ## Getting started
 
@@ -53,6 +54,9 @@ Open <http://localhost:3000>.
 | `FREE_REQUESTS_PER_DAY`                               | no       | Chat requests allowed per IP address and per wallet each 24 hours (default 15).                                                                                       |
 | `FREE_TOKENS_PER_DAY`                                 | no       | Model tokens allowed per IP address and per wallet each 24 hours (default 100000).                                                                                    |
 | `USAGE_LIMITS`                                        | no       | Set to `off` to disable the free-tier limits.                                                                                                                         |
+| `MODEL_ID`                                            | no       | Model used for every call (default `claude-sonnet-5-5`). Read from the server environment only: nothing in a request can choose it. |
+| `EXTRACT_MODEL_ID`                                    | no       | Model for intent extraction only. It runs on every message, so a smaller model can save most of the cost. Defaults to `MODEL_ID`. |
+| `USAGE_LOG`                                           | no       | Per-call cost and latency log: a file path, or `stdout`. Off when unset. Never contains message text, addresses or hashes. |
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | no       | Shared store for usage counters (also read from `KV_REST_API_URL` / `KV_REST_API_TOKEN`). Recommended on Vercel; without it counters are kept in memory per instance. |
 
 ### Free-tier limits
@@ -78,6 +82,73 @@ Latest `yarn eval` (2026-12-09, `claude-opus-5-5`, 81 requests): **100% correct*
 | Ambiguous (should ask a question) | 19/19   |
 | Multi-step (e.g. approve + swap)  | 16/16   |
 | Should be refused                 | 19/19   |
+
+## Cost and performance
+
+Every model call can be logged (`USAGE_LOG`) with its model, token counts by type, cost, latency and time to first token, grouped by conversation and turn. Lines hold ids, counts and timings only: never message text, addresses or hashes. Costs come from a dated price table in [lib/pricing.ts](lib/pricing.ts); a model missing from it is reported as "unpriced", never guessed.
+
+The tables below are produced by scripts, not typed in. Measuring makes real model calls and costs money, so it only runs when you ask (`--yes`); tests and CI never do.
+
+```bash
+yarn scenario --yes   # fixed 6-turn demo conversation -> reports/usage.jsonl
+yarn compare --yes    # evaluation cases per model (accuracy, cost, latency) -> reports/model-comparison.json
+yarn report           # rewrite the tables below from those files (no model calls)
+```
+
+`yarn compare` accepts `--models a,b,c` and `--runs N` (default: Opus 5.5, Sonnet 5.5 and Haiku 5.5, 3 runs per case). The model to use is chosen by a rule written beforehand: the cheapest model within 2 points of the best overall accuracy and not lower on refused requests.
+
+<!-- report:start -->
+
+### Cost and latency per call
+
+Measured 2026-12-09 on `claude-opus-5-5`: 19 calls, 1 conversation. Prices as of 2026-11-03.
+
+| Call | Calls | Mean cost | Mean input tokens | Mean output tokens | p50 | p95 |
+|---|---|---|---|---|---|---|
+| Intent extraction | 6 | $0.0157 | 3212 | 144 | 1338 ms | 3789 ms |
+| Reply | 6 | $0.0099 | 1346 | 227 | 2000 ms | 6690 ms |
+| Title | 1 | $0.0008 | 144 | 9 | 869 ms | 869 ms |
+| Follow-up suggestions | 6 | $0.0079 | 1661 | 65 | 1779 ms | 1887 ms |
+
+### Where a turn's time goes
+
+6 turns.
+
+| Stage | p50 | p95 |
+|---|---|---|
+| Intent extraction | 1344 ms | 3790 ms |
+| Validation + on-chain lookup | 789 ms | 983 ms |
+| Time to first token (from request) | 2186 ms | 4619 ms |
+| Total turn | 4872 ms | 7850 ms |
+
+### Cost per conversation
+
+| Conversations | Mean turn cost | Mean conversation cost |
+|---|---|---|
+| 1 | $0.0337 | $0.2023 |
+
+### Worst case per visitor per day
+
+Free-tier limits: 15 requests and 100,000 tokens.
+
+| Bound | Cost | How it is computed |
+|---|---|---|
+| Upper bound | $2.00 | token cap, every token billed at the output rate |
+| Expected | $0.51 | request cap × measured mean turn cost |
+
+### Model comparison (intent extraction)
+
+Measured 2026-12-09: same cases for each model, 1 run per case.
+
+| Model | Accuracy | Tuned | Held-out | Refused | No result | Cost / 1,000 turns | p50 | p95 |
+|---|---|---|---|---|---|---|---|---|
+| `claude-opus-5-5` | 100.0% | 100.0% | 100.0% | 100.0% | 0.0% | $15.26 | 1626 ms | 3069 ms |
+| `claude-sonnet-5-5` | 100.0% | 100.0% | 100.0% | 100.0% | 0.0% | $7.52 | 1280 ms | 2269 ms |
+| `claude-haiku-5-5` | 90.1% | 91.1% | 88.0% | 94.7% | 0.0% | $0.37 | 1002 ms | 1297 ms |
+
+Decision rule (written before the results): the cheapest model within 2 points of the best overall accuracy and not lower on refused requests. Qualifying: `claude-opus-5-5`, `claude-sonnet-5-5`. Cheapest: `claude-sonnet-5-5`.
+
+<!-- report:end -->
 
 ## Architecture
 

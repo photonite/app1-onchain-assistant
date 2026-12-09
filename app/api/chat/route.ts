@@ -7,7 +7,8 @@ import {
   streamText,
   toUIMessageStream,
 } from "ai";
-import { CHAT_CONFIG, MODEL_ID } from "@/lib/config";
+import { chatConfig } from "@/lib/config";
+import { modelFor, modelsInUse } from "@/lib/models";
 import { friendlyErrorMessage } from "@/lib/errors";
 import { extractIntent, hasUsefulInfo, needsClarification } from "@/lib/extract-intent";
 import { checkFunds } from "@/lib/funds";
@@ -18,6 +19,7 @@ import { entryById } from "@/lib/onchain/chains-server";
 import { buildChatSystemPrompt, type OnchainContext } from "@/lib/prompts";
 import type { ChatMessage } from "@/lib/types";
 import { callerFrom, checkQuota, quotaResponse, recordUsage } from "@/lib/usage";
+import { safeId, trackStream, turnTimer } from "@/lib/usage-log";
 
 export const maxDuration = 60;
 
@@ -38,7 +40,7 @@ export async function POST(req: Request) {
     );
   }
 
-  const { messages, wallet: rawWallet }: { messages: ChatMessage[]; wallet?: unknown } = await req.json();
+  const { id, messages, wallet: rawWallet }: { id?: unknown; messages: ChatMessage[]; wallet?: unknown } = await req.json();
   const wallet = parseWallet(rawWallet);
 
   // Free tier: a daily budget of requests and tokens per IP address and wallet.
@@ -71,6 +73,10 @@ export async function POST(req: Request) {
     })
     .join("\n\n");
 
+  // Ids only (never content) tie this turn's log lines together; see lib/usage-log.ts.
+  const trace = { conversationId: safeId(id), turnId: safeId(messages.findLast((m) => m.role === "user")?.id) };
+  const timer = turnTimer(trace);
+
   const stream = createUIMessageStream<ChatMessage>({
     onError: friendlyErrorMessage,
     execute: async ({ writer }) => {
@@ -79,17 +85,22 @@ export async function POST(req: Request) {
         writer.write({ type: "text-delta", id, delta: text });
         writer.write({ type: "text-end", id });
         writer.write({ type: "finish" });
+        void timer.finish();
       };
 
       writer.write({ type: "start" });
+      // Which models produce this reply, so the interface can show it (and keep it if the config changes later).
+      writer.write({ type: "data-models", data: modelsInUse() });
 
       // Step 1: extract intent before answering. Failure here must not block the answer.
       let extraction;
       try {
-        extraction = messages.length ? await extractIntent(conversation, wallet, meter) : undefined;
+        extraction = messages.length ? await extractIntent(conversation, wallet, meter, trace) : undefined;
       } catch (error) {
         console.error("Intent extraction failed:", error);
       }
+
+      timer.stage("extractMs");
 
       // "What's my ENS name?": look up the connected wallet's address.
       if (extraction?.intent === "name_lookup" && extraction.ownWallet && !extraction.address && !extraction.name) {
@@ -186,10 +197,19 @@ export async function POST(req: Request) {
         }
       }
 
+      timer.stage("lookupMs");
+
       // Step 2: answer, with the extracted details as extra context.
+      const chatModel = modelFor("chat");
+      const call = trackStream({ kind: "chat", model: chatModel, trace });
       const result = streamText({
-        model: anthropic(MODEL_ID),
-        ...CHAT_CONFIG,
+        model: anthropic(chatModel),
+        ...chatConfig(chatModel),
+        ...call.callbacks,
+        onChunk: () => {
+          if (call.ttft() === undefined) timer.replyStart();
+          call.callbacks.onChunk();
+        },
         abortSignal: req.signal, // cancel the Claude request when the client stops/disconnects
         system: buildChatSystemPrompt(extraction, onchain, wallet),
         messages: await convertToModelMessages(history),
@@ -197,8 +217,12 @@ export async function POST(req: Request) {
 
       // Count the reply's tokens once it finishes (a stopped reply may not report any).
       void Promise.resolve(result.totalUsage)
-        .then((usage) => meter(usage.totalTokens ?? 0))
-        .catch(() => {});
+        .then(async (usage) => {
+          meter(usage.totalTokens ?? 0);
+          await call.finish(usage);
+        })
+        .catch(() => call.finish(undefined))
+        .finally(() => timer.finish());
 
       writer.merge(
         toUIMessageStream({

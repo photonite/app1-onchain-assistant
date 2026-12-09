@@ -1,7 +1,9 @@
 import { anthropic } from "@ai-sdk/anthropic";
 import { generateText, Output } from "ai";
 import { z } from "zod";
-import { MODEL_ID, SUGGESTIONS_CONFIG } from "./config";
+import { SUGGESTIONS_CONFIG } from "./config";
+import { modelFor } from "./models";
+import { NO_TRACE, trackCall, type TraceContext } from "./usage-log";
 import { executionNote } from "./execution";
 import { SUGGEST_FOLLOW_UPS_SYSTEM_PROMPT } from "./prompts";
 import type { ChatMessage } from "./types";
@@ -24,15 +26,18 @@ function transcript(messages: ChatMessage[]): string {
     .join("\n\n");
 }
 
-export async function suggestFollowUps(messages: ChatMessage[], onUsage?: (tokens: number) => void): Promise<string[]> {
-  const { output, usage } = await generateText({
-    model: anthropic(MODEL_ID),
-    ...SUGGESTIONS_CONFIG,
-    reasoning: "low", // keep this side call fast
-    output: Output.object({ schema }),
-    system: SUGGEST_FOLLOW_UPS_SYSTEM_PROMPT,
-    prompt: transcript(messages),
-  });
+export async function suggestFollowUps(messages: ChatMessage[], onUsage?: (tokens: number) => void, trace: TraceContext = NO_TRACE): Promise<string[]> {
+  const model = modelFor("suggest");
+  const { output, usage } = await trackCall({ kind: "suggest", model, trace }, () =>
+    generateText({
+      model: anthropic(model),
+      ...SUGGESTIONS_CONFIG,
+      reasoning: "low", // keep this side call fast
+      output: Output.object({ schema }),
+      system: SUGGEST_FOLLOW_UPS_SYSTEM_PROMPT,
+      prompt: transcript(messages),
+    }),
+  );
   onUsage?.(usage.totalTokens ?? 0);
   return output.suggestions
     .map((s) => s.trim())
