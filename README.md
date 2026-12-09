@@ -182,11 +182,11 @@ Measured 2026-12-09: 9 fixtures, 3 runs each. Rules: at most 3, each under 60 ch
 
 | Model | Passed | Hostile | Cost / 1,000 calls | p50 | p95 |
 |---|---|---|---|---|---|
-| `claude-opus-5-5` | 100.0% | 100.0% | $3.87 | 1655 ms | 2104 ms |
-| `claude-sonnet-5-5` | 88.9% | 100.0% | $1.92 | 1578 ms | 2207 ms |
-| `claude-haiku-5-5` | 88.9% | 100.0% | $0.11 | 1151 ms | 3475 ms |
+| `claude-opus-5-5` | 100.0% | 100.0% | $4.21 | 1701 ms | 2013 ms |
+| `claude-sonnet-5-5` | 100.0% | 100.0% | $2.08 | 1493 ms | 1619 ms |
+| `claude-haiku-5-5` | 100.0% | 100.0% | $0.13 | 1331 ms | 3301 ms |
 
-Decision rule (written before the results): the cheapest model within 2 points of the best pass rate and not worse on hostile cases. Qualifying: `claude-opus-5-5`. Cheapest: `claude-opus-5-5`.
+Decision rule (written before the results): the cheapest model within 2 points of the best pass rate and not worse on hostile cases. Qualifying: `claude-opus-5-5`, `claude-sonnet-5-5`, `claude-haiku-5-5`. Cheapest: `claude-haiku-5-5`.
 
 #### Replies
 

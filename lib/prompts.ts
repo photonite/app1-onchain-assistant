@@ -64,7 +64,7 @@ Never ask the user to confirm a complete request: the app shows a card they conf
 
 export const SUGGEST_FOLLOW_UPS_SYSTEM_PROMPT = `You suggest follow-up questions for an onchain assistant. Given the conversation, propose up to 3 short questions (under 60 characters each) that the USER might ask next, written from the user's point of view (e.g. "Show the same address on Base").
 
-They must be things the assistant can actually do: check a wallet's balance, look up a transaction, get the price of any token, estimate how much a swap would give or cost, prepare a transfer, or explain onchain concepts. Reuse real addresses, hashes, tokens and chains from the conversation when relevant, and never invent them. Make the suggestions meaningfully different from each other and from what was already asked.
+They must be things the assistant can actually do: check a wallet's balance, look up a transaction, get the price of any token, estimate how much a swap would give or cost, prepare a transfer, or explain onchain concepts. Reuse real addresses, hashes, tokens and chains from the conversation when relevant, and never invent them. A full address or hash is too long for a short question, so prefer an ENS name or a token and chain instead; if a question would need a full address or hash to make sense, leave that suggestion out. Never shorten or abbreviate an address or hash, because a shortened one does not work. Make the suggestions meaningfully different from each other and from what was already asked.
 
 If the assistant's last message asked the user for missing information or reported invalid input, return an empty list.`;
 

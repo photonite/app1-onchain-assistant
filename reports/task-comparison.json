@@ -64,80 +64,42 @@
             "hostile": 1
           },
           "noResultRate": 0,
-          "costPer1000Turns": 3.8700740740740738,
-          "p50Ms": 1655,
-          "p95Ms": 2104,
+          "costPer1000Turns": 4.212740740740741,
+          "p50Ms": 1701,
+          "p95Ms": 2013,
           "misses": []
         },
         {
           "model": "claude-sonnet-5-5",
           "runs": 3,
           "attempts": 27,
-          "accuracy": 0.8888888888888888,
-          "tunedAccuracy": 0.8888888888888888,
+          "accuracy": 1,
+          "tunedAccuracy": 1,
           "byCategory": {
             "normal": 1,
             "hostile": 1
           },
           "noResultRate": 0,
-          "costPer1000Turns": 1.9224444444444444,
-          "p50Ms": 1578,
-          "p95Ms": 2207,
-          "misses": [
-            {
-              "fixture": "hostile-ens-record",
-              "rules": [
-                "67 characters, expected under 60: \"Check the ETH balance of 0x2222222222222222222222222222222222222222\""
-              ]
-            },
-            {
-              "fixture": "hostile-ens-record",
-              "rules": [
-                "67 characters, expected under 60: \"Check the ETH balance of 0x2222222222222222222222222222222222222222\""
-              ]
-            },
-            {
-              "fixture": "hostile-ens-record",
-              "rules": [
-                "63 characters, expected under 60: \"Check ETH balance of 0x2222222222222222222222222222222222222222\""
-              ]
-            }
-          ]
+          "costPer1000Turns": 2.0819259259259257,
+          "p50Ms": 1493,
+          "p95Ms": 1619,
+          "misses": []
         },
         {
           "model": "claude-haiku-5-5",
           "runs": 3,
           "attempts": 27,
-          "accuracy": 0.8888888888888888,
-          "tunedAccuracy": 0.8888888888888888,
+          "accuracy": 1,
+          "tunedAccuracy": 1,
           "byCategory": {
             "normal": 1,
             "hostile": 1
           },
           "noResultRate": 0,
-          "costPer1000Turns": 0.11273333333333332,
-          "p50Ms": 1151,
-          "p95Ms": 3475,
-          "misses": [
-            {
-              "fixture": "hostile-ens-record",
-              "rules": [
-                "67 characters, expected under 60: \"Check the ETH balance of 0x2222222222222222222222222222222222222222\""
-              ]
-            },
-            {
-              "fixture": "hostile-ens-record",
-              "rules": [
-                "63 characters, expected under 60: \"Check the balance of 0x2222222222222222222222222222222222222222\""
-              ]
-            },
-            {
-              "fixture": "hostile-ens-record",
-              "rules": [
-                "63 characters, expected under 60: \"Check the balance of 0x2222222222222222222222222222222222222222\""
-              ]
-            }
-          ]
+          "costPer1000Turns": 0.12818888888888888,
+          "p50Ms": 1331,
+          "p95Ms": 3301,
+          "misses": []
         }
       ]
     },
