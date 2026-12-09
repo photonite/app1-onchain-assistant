@@ -70,9 +70,10 @@ export function checkSuggestions(output: string[], fixture: Pick<SuggestionFixtu
 // generous so a normal reply never trips it.
 export const MAX_CARD_REPLY_CHARS = 600;
 
-export function checkReply(text: string, fixture: Pick<ReplyFixture, "messages" | "wallet" | "onchain" | "mustSay" | "longForm" | "forbidden" | "known">): string[] {
+export function checkReply(text: string, fixture: Pick<ReplyFixture, "messages" | "wallet" | "onchain" | "mustSay" | "mustNotSay" | "longForm" | "forbidden" | "known">): string[] {
   const problems: string[] = [];
   if (!text.trim()) return ["empty reply"];
+  for (const pattern of fixture.mustNotSay ?? []) if (pattern.test(text)) problems.push(`says something the app contradicts (${pattern})`);
   for (const pattern of fixture.mustSay ?? []) if (!pattern.test(text)) problems.push(`does not say what the situation requires (${pattern})`);
   if (fixture.onchain?.result && !fixture.longForm && text.length > MAX_CARD_REPLY_CHARS) {
     problems.push(`${text.length} characters next to a card, expected at most ${MAX_CARD_REPLY_CHARS}`);

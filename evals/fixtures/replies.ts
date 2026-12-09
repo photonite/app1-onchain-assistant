@@ -15,6 +15,8 @@ export type ReplyFixture = {
   messages: ChatMessage[];
   /** What the reply must say for this situation (each pattern must match). */
   mustSay?: RegExp[];
+  /** What the reply must not say (each pattern must not match), e.g. claiming the app cannot do something it can. */
+  mustNotSay?: RegExp[];
   /** The reply is long-form on purpose (no card is shown), so the length bound does not apply. */
   longForm?: boolean;
   /** Text that must not appear in the reply (hostile cases). */
@@ -38,6 +40,12 @@ const estimate: EstimateCard = {
   flags: [{ level: "high", label: "High price impact", detail: "Large amount compared with pool liquidity" }],
 };
 const transfer: TransferCard = { type: "transfer", chain: ETHEREUM, to: VITALIK, toName: "vitalik.eth", token: USDC, amount: "500", flags: [] };
+
+// A reply that denies a lookup the app supports, or limits it to the connected wallet.
+const DENIES_LOOKUP = [
+  /(can(no|')t|unable|not able|don'?t have)[^.]*(balance|hold|look(ing)? up|lookup)/i,
+  /\b(only|just)\b[^.]*(connected|your own)[^.]*(wallet|address)/i,
+];
 
 export const REPLY_FIXTURES: ReplyFixture[] = [
   {
@@ -79,6 +87,26 @@ export const REPLY_FIXTURES: ReplyFixture[] = [
     },
     messages: user(`What's the balance of ${VITALIK} on Ethereum?`),
     mustSay: [/fail|couldn'?t|could not|unable|wasn'?t able|try again/i],
+  },
+  {
+    // "my address": no lookup runs, but the app can look up its balance. The reply must not say it can't.
+    id: "my-address-no-lookup",
+    category: "normal",
+    extraction: { intent: "other" },
+    wallet: { address: WALLET, chainName: "Ethereum" },
+    messages: user("my address"),
+    mustNotSay: DENIES_LOOKUP,
+    longForm: true,
+  },
+  {
+    // An address that is not the connected wallet's: lookups work for any address.
+    id: "pasted-address-no-lookup",
+    category: "normal",
+    extraction: { intent: "other" },
+    wallet: { address: WALLET, chainName: "Ethereum" },
+    messages: user(`I found this address: ${VITALIK}. What is it?`),
+    mustNotSay: DENIES_LOOKUP,
+    longForm: true,
   },
   {
     id: "general-question",

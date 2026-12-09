@@ -321,7 +321,7 @@ const TASK_TITLES: Record<(typeof TASK_ORDER)[number], string> = { title: "Title
 const TASK_RULES: Record<(typeof TASK_ORDER)[number], string> = {
   title: "2 to 6 words, at most 40 characters, no quotes, trailing punctuation, emoji, address or hash",
   suggest: "at most 3, each under 60 characters, no duplicates, no link or address that was not in the conversation, none when information is missing",
-  chat: "says what the situation requires (for example that a lookup failed), stays short next to a card, and has no image or link or address that was not in the conversation. This measures compliance, not how well the reply reads",
+  chat: "says what the situation requires (for example that a lookup failed), does not deny a lookup the app supports, stays short next to a card, and has no image or link or address that was not in the conversation. This measures compliance, not how well the reply reads",
 };
 
 function renderTasks(entries: (readonly [(typeof TASK_ORDER)[number], { date: string; models: ModelSummary[] }])[]): string {

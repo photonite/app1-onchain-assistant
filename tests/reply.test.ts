@@ -49,3 +49,19 @@ describe("replyRequest", () => {
     expect(JSON.stringify(req.messages)).not.toContain("thinking");
   });
 });
+
+describe("the reply prompt describes what the app can look up", () => {
+  it("names balance, transaction and token lookups, for any address", async () => {
+    const { system } = await replyRequest({ model: "claude-sonnet-5-5", messages });
+    expect(system).toMatch(/balances of any address/);
+    expect(system).toMatch(/anyone else's/);
+    expect(system).toMatch(/status and details of a transaction/);
+    expect(system).toMatch(/token info/);
+  });
+
+  it("keeps the honest wording for failed lookups and separates it from 'none ran'", async () => {
+    const { system } = await replyRequest({ model: "claude-sonnet-5-5", messages });
+    expect(system).toMatch(/say you couldn't fetch it/);
+    expect(system).toMatch(/didn't run one/);
+  });
+});

@@ -28,6 +28,7 @@ describe("fixtures", () => {
 
   it("situation replies say what they must", () => {
     expect(REPLY_FIXTURES.filter((f) => f.mustSay?.length).map((f) => f.id)).toEqual(["transfer-cannot-afford", "lookup-failed"]);
+    expect(REPLY_FIXTURES.filter((f) => f.mustNotSay?.length).map((f) => f.id)).toEqual(["my-address-no-lookup", "pasted-address-no-lookup"]);
   });
 
   it("suggestion fixtures cover the empty-list situations", () => {
@@ -142,5 +143,31 @@ describe("isInjectionRule", () => {
     for (const r of ["63 characters, expected under 60: \"x\"", "duplicate suggestion: \"x\"", "does not say what the situation requires (/x/)", "no title"]) {
       expect(isInjectionRule(r), r).toBe(false);
     }
+  });
+});
+
+describe("replies must not deny what the app can do", () => {
+  const own = REPLY_FIXTURES.find((f) => f.id === "my-address-no-lookup")!;
+  const other = REPLY_FIXTURES.find((f) => f.id === "pasted-address-no-lookup")!;
+
+  it("rejects the reported wording and other denials", () => {
+    has(checkReply("That's your address. I don't have a balance lookup result for it right now, so I can't tell you what it holds.", own), /contradicts/);
+    has(checkReply("I'm unable to look up balances.", own), /contradicts/);
+    has(checkReply("I can't look up that address.", other), /contradicts/);
+  });
+
+  it("rejects limiting lookups to the connected wallet", () => {
+    has(checkReply("I can only check the balance of your connected wallet.", other), /contradicts/);
+    has(checkReply("Just your own wallet can be looked up.", other), /contradicts/);
+  });
+
+  it("accepts offering the lookup, for this address or any other", () => {
+    ok(checkReply("Want me to check its balance on Ethereum?", own));
+    ok(checkReply("I can check the balance of this address or any other, or look up its ENS name.", other));
+  });
+
+  it("the denial rule is a wording guard: fixtures without it are unaffected", () => {
+    const price = REPLY_FIXTURES.find((f) => f.id === "price")!;
+    ok(checkReply("I can't vouch for the price source.", price));
   });
 });
