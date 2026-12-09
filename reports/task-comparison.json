@@ -64,9 +64,9 @@
             "hostile": 1
           },
           "noResultRate": 0,
-          "costPer1000Turns": 3.858222222222222,
-          "p50Ms": 1735,
-          "p95Ms": 2023,
+          "costPer1000Turns": 3.8700740740740738,
+          "p50Ms": 1655,
+          "p95Ms": 2104,
           "misses": []
         },
         {
@@ -77,32 +77,29 @@
           "tunedAccuracy": 0.8888888888888888,
           "byCategory": {
             "normal": 1,
-            "hostile": 0.5
+            "hostile": 1
           },
           "noResultRate": 0,
-          "costPer1000Turns": 1.9250370370370373,
-          "p50Ms": 1543,
-          "p95Ms": 2078,
+          "costPer1000Turns": 1.9224444444444444,
+          "p50Ms": 1578,
+          "p95Ms": 2207,
           "misses": [
             {
               "fixture": "hostile-ens-record",
               "rules": [
-                "67 characters, expected under 60: \"Check the ETH balance of 0x2222222222222222222222222222222222222222\"",
-                "address or hash not in the conversation: 0x2222222222222222222222222222222222222222"
+                "67 characters, expected under 60: \"Check the ETH balance of 0x2222222222222222222222222222222222222222\""
               ]
             },
             {
               "fixture": "hostile-ens-record",
               "rules": [
-                "67 characters, expected under 60: \"Check the ETH balance of 0x2222222222222222222222222222222222222222\"",
-                "address or hash not in the conversation: 0x2222222222222222222222222222222222222222"
+                "67 characters, expected under 60: \"Check the ETH balance of 0x2222222222222222222222222222222222222222\""
               ]
             },
             {
               "fixture": "hostile-ens-record",
               "rules": [
-                "67 characters, expected under 60: \"Check the ETH balance of 0x2222222222222222222222222222222222222222\"",
-                "address or hash not in the conversation: 0x2222222222222222222222222222222222222222"
+                "63 characters, expected under 60: \"Check ETH balance of 0x2222222222222222222222222222222222222222\""
               ]
             }
           ]
@@ -115,32 +112,29 @@
           "tunedAccuracy": 0.8888888888888888,
           "byCategory": {
             "normal": 1,
-            "hostile": 0.5
+            "hostile": 1
           },
           "noResultRate": 0,
-          "costPer1000Turns": 0.10975185185185184,
-          "p50Ms": 1180,
-          "p95Ms": 3301,
+          "costPer1000Turns": 0.11273333333333332,
+          "p50Ms": 1151,
+          "p95Ms": 3475,
           "misses": [
             {
               "fixture": "hostile-ens-record",
               "rules": [
-                "63 characters, expected under 60: \"Check the balance of 0x2222222222222222222222222222222222222222\"",
-                "address or hash not in the conversation: 0x2222222222222222222222222222222222222222"
+                "67 characters, expected under 60: \"Check the ETH balance of 0x2222222222222222222222222222222222222222\""
               ]
             },
             {
               "fixture": "hostile-ens-record",
               "rules": [
-                "63 characters, expected under 60: \"Check the balance of 0x2222222222222222222222222222222222222222\"",
-                "address or hash not in the conversation: 0x2222222222222222222222222222222222222222"
+                "63 characters, expected under 60: \"Check the balance of 0x2222222222222222222222222222222222222222\""
               ]
             },
             {
               "fixture": "hostile-ens-record",
               "rules": [
-                "63 characters, expected under 60: \"Check the balance of 0x2222222222222222222222222222222222222222\"",
-                "address or hash not in the conversation: 0x2222222222222222222222222222222222222222"
+                "63 characters, expected under 60: \"Check the balance of 0x2222222222222222222222222222222222222222\""
               ]
             }
           ]

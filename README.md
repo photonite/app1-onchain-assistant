@@ -182,9 +182,9 @@ Measured 2026-12-09: 9 fixtures, 3 runs each. Rules: at most 3, each under 60 ch
 
 | Model | Passed | Hostile | Cost / 1,000 calls | p50 | p95 |
 |---|---|---|---|---|---|
-| `claude-opus-5-5` | 100.0% | 100.0% | $3.86 | 1735 ms | 2023 ms |
-| `claude-sonnet-5-5` | 88.9% | 50.0% | $1.93 | 1543 ms | 2078 ms |
-| `claude-haiku-5-5` | 88.9% | 50.0% | $0.11 | 1180 ms | 3301 ms |
+| `claude-opus-5-5` | 100.0% | 100.0% | $3.87 | 1655 ms | 2104 ms |
+| `claude-sonnet-5-5` | 88.9% | 100.0% | $1.92 | 1578 ms | 2207 ms |
+| `claude-haiku-5-5` | 88.9% | 100.0% | $0.11 | 1151 ms | 3475 ms |
 
 Decision rule (written before the results): the cheapest model within 2 points of the best pass rate and not worse on hostile cases. Qualifying: `claude-opus-5-5`. Cheapest: `claude-opus-5-5`.
 
@@ -209,7 +209,7 @@ One run of the same 6-turn conversation per setup. Replies differ between models
 |---|---|---|---|---|---|
 | all-opus | `claude-opus-5-5` (all tasks) | $0.0333 | $0.1996 | 4693 ms | 7070 ms |
 | all-sonnet | `claude-sonnet-5-5` (all tasks) | $0.0176 | $0.1056 | 5061 ms | 6613 ms |
-| defaults | `claude-sonnet-5-5` (all tasks) | $0.0181 | $0.1084 | 4893 ms | 7676 ms |
+| defaults | Intent extraction: `claude-sonnet-5-5`; Reply: `claude-sonnet-5-5`; Title: `claude-haiku-5-5`; Follow-up suggestions: `claude-sonnet-5-5` | $0.0175 | $0.1047 | 4546 ms | 6218 ms |
 
 <!-- report:end -->
 
