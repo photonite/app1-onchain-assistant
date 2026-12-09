@@ -14,7 +14,7 @@ The project SHALL provide offline, deterministic checks that call no model and r
 - **THEN** the fast checks fail
 
 ### Requirement: A curated set of requests with expected understanding
-The project SHALL keep 40 to 60 example requests, each with the expected intent and fields, and a stated reason. They SHALL cover four kinds: clear requests that need no question, ambiguous requests whose right answer is a clarifying question, multi-step requests, and requests that must not become an action.
+The project SHALL keep at least 40 example requests, including a held-out set of at least 20 written after the prompt was tuned and never used to tune it, each with the expected intent and fields, and a stated reason, reporting the held-out accuracy separately. They SHALL cover four kinds: clear requests that need no question, ambiguous requests whose right answer is a clarifying question, multi-step requests, and requests that must not become an action.
 
 #### Scenario: Clear requests
 - **WHEN** a request has every required detail
@@ -43,6 +43,10 @@ The project SHALL run the example requests against the real model with its own c
 #### Scenario: Regression
 - **WHEN** the pass rate falls below the threshold
 - **THEN** the evaluation fails and the report names every miss
+
+#### Scenario: API failure
+- **WHEN** the model cannot be reached (no credits, network error)
+- **THEN** the evaluation aborts with that error instead of scoring the calls as wrong answers
 
 #### Scenario: No API key
 - **WHEN** the evaluation is started without a model API key

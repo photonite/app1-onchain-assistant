@@ -27,7 +27,8 @@ async function runCase(c: IntentCase): Promise<Outcome> {
     }
     return { c, problems, got };
   } catch (error) {
-    return { c, problems: [`extraction threw: ${error instanceof Error ? error.message : String(error)}`] };
+    // An API/billing/network failure says nothing about accuracy: abort instead of scoring it as a miss.
+    throw new Error(`Eval aborted on ${c.id}: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
 
@@ -59,6 +60,10 @@ describe("intent extraction eval", () => {
     for (const category of ["clear", "ambiguous", "multi-step", "refused"] as const) {
       const of = outcomes.filter((o) => o.c.category === category);
       if (of.length) lines.push(`  ${category.padEnd(11)} ${pct(of.filter((o) => !o.problems.length).length, of.length)}`);
+    }
+    for (const [label, held] of [["tuned", false], ["held-out", true]] as const) {
+      const of = outcomes.filter((o) => Boolean(o.c.heldOut) === held);
+      if (of.length) lines.push(`  ${`(${label})`.padEnd(11)} ${pct(of.filter((o) => !o.problems.length).length, of.length)}`);
     }
     const passed = outcomes.filter((o) => !o.problems.length).length;
     const rate = passed / outcomes.length;

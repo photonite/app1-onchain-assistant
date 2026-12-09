@@ -38,22 +38,22 @@ yarn dev
 
 Open <http://localhost:3000>.
 
-| Script | Purpose |
-| --- | --- |
-| `yarn dev` | Development server |
-| `yarn build` | Production build |
+| Script       | Purpose                    |
+| ------------ | -------------------------- |
+| `yarn dev`   | Development server         |
+| `yarn build` | Production build           |
 | `yarn start` | Serve the production build |
-| `yarn lint` | ESLint |
+| `yarn lint`  | ESLint                     |
 
 ### Environment variables
 
-| Name | Required | Description |
-| --- | --- | --- |
-| `ANTHROPIC_API_KEY` | yes | Claude API key. Server-side only; never exposed to the browser. |
-| `FREE_REQUESTS_PER_DAY` | no | Chat requests allowed per IP address and per wallet each 24 hours (default 15). |
-| `FREE_TOKENS_PER_DAY` | no | Model tokens allowed per IP address and per wallet each 24 hours (default 100000). |
-| `USAGE_LIMITS` | no | Set to `off` to disable the free-tier limits. |
-| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | no | Shared store for usage counters (also read from `KV_REST_API_URL` / `KV_REST_API_TOKEN`). Recommended on Vercel; without it counters are kept in memory per instance. |
+| Name                                                  | Required | Description                                                                                                                                                           |
+| ----------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ANTHROPIC_API_KEY`                                   | yes      | Claude API key. Server-side only; never exposed to the browser.                                                                                                       |
+| `FREE_REQUESTS_PER_DAY`                               | no       | Chat requests allowed per IP address and per wallet each 24 hours (default 15).                                                                                       |
+| `FREE_TOKENS_PER_DAY`                                 | no       | Model tokens allowed per IP address and per wallet each 24 hours (default 100000).                                                                                    |
+| `USAGE_LIMITS`                                        | no       | Set to `off` to disable the free-tier limits.                                                                                                                         |
+| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | no       | Shared store for usage counters (also read from `KV_REST_API_URL` / `KV_REST_API_TOKEN`). Recommended on Vercel; without it counters are kept in memory per instance. |
 
 ### Free-tier limits
 
@@ -66,7 +66,18 @@ The repo includes [vercel.json](vercel.json). Import the project, leave Root Dir
 ## Testing
 
 - `yarn test` runs the fast, offline checks (input validation, case-table sanity). It runs on every push and pull request.
-- `yarn eval` runs about 55 example requests (clear, ambiguous, multi-step, should-refuse) against the real model and passes when at least 90% are understood correctly. It calls the Anthropic API, so run it before a release, not on every change. Options: `EVAL_THRESHOLD`, `EVAL_RUNS` (repeat each case), `EVAL_FILTER` (case id contains). The cases live in `evals/cases.ts`.
+- `yarn eval` runs 81 example requests (clear, ambiguous, multi-step, should-refuse) against the real model and passes when at least 90% are understood correctly. It calls the Anthropic API, so run it before a release, not on every change. Options: `EVAL_THRESHOLD`, `EVAL_RUNS` (repeat each case), `EVAL_FILTER` (case id contains). The cases live in `evals/cases.ts`; an API failure (e.g. no credits) aborts the run instead of counting as a miss.
+
+### Intent accuracy
+
+Latest `yarn eval` (2026-12-09, `claude-opus-5-5`, 81 requests): **100% correct**.
+
+| Kind                              | Correct |
+| --------------------------------- | ------- |
+| Clear requests                    | 27/27   |
+| Ambiguous (should ask a question) | 19/19   |
+| Multi-step (e.g. approve + swap)  | 16/16   |
+| Should be refused                 | 19/19   |
 
 ## Architecture
 
@@ -94,13 +105,13 @@ Key points:
 
 ## Tech stack and dependencies
 
-| Area | Libraries |
-| --- | --- |
-| Framework | Next.js 16 (App Router, Turbopack), React 19, TypeScript |
-| AI | Vercel AI SDK (`ai`, `@ai-sdk/react`), `@ai-sdk/anthropic`, Zod |
-| Web3 | viem, wagmi, TanStack Query |
-| Rate limiting | @upstash/ratelimit, @upstash/redis |
-| UI | Tailwind CSS 4, Radix Tooltip, lucide-react, react-markdown + remark-gfm |
+| Area          | Libraries                                                                |
+| ------------- | ------------------------------------------------------------------------ |
+| Framework     | Next.js 16 (App Router, Turbopack), React 19, TypeScript                 |
+| AI            | Vercel AI SDK (`ai`, `@ai-sdk/react`), `@ai-sdk/anthropic`, Zod          |
+| Web3          | viem, wagmi, TanStack Query                                              |
+| Rate limiting | @upstash/ratelimit, @upstash/redis                                       |
+| UI            | Tailwind CSS 4, Radix Tooltip, lucide-react, react-markdown + remark-gfm |
 
 ## Security
 

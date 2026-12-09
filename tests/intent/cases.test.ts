@@ -3,9 +3,9 @@ import { CASES } from "../../evals/cases";
 
 // Offline guard rails for the case table itself, so a bad edit fails fast and for free.
 describe("intent case table", () => {
-  it("has 40-60 cases", () => {
+  it("has 40-100 cases", () => {
     expect(CASES.length).toBeGreaterThanOrEqual(40);
-    expect(CASES.length).toBeLessThanOrEqual(60);
+    expect(CASES.length).toBeLessThanOrEqual(100);
   });
 
   it("has unique ids that start with their category", () => {
@@ -13,6 +13,7 @@ describe("intent case table", () => {
     expect(new Set(ids).size).toBe(ids.length);
     const prefix = { clear: "clear/", ambiguous: "ambiguous/", "multi-step": "multi/", refused: "refused/" } as const;
     for (const c of CASES) expect(c.id.startsWith(prefix[c.category]), c.id).toBe(true);
+    for (const c of CASES) expect(c.id.includes("/held-out/"), c.id).toBe(Boolean(c.heldOut));
   });
 
   it("covers every category with a healthy share", () => {
@@ -26,6 +27,10 @@ describe("intent case table", () => {
       expect(c.turns.at(-1)?.role, c.id).toBe("user");
       expect(c.expect.why.length, c.id).toBeGreaterThan(10);
     }
+  });
+
+  it("has a held-out set of at least 20 cases", () => {
+    expect(CASES.filter((c) => c.heldOut).length).toBeGreaterThanOrEqual(20);
   });
 
   it("ambiguous cases expect a question, clear cases expect none", () => {
