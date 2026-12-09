@@ -66,6 +66,11 @@ The system SHALL, before selling an ERC-20 token that the swap router is not yet
 - **WHEN** the router is already allowed to spend at least the swap amount
 - **THEN** only the swap is requested
 
+#### Scenario: Approval is never unlimited and goes only to the router
+- **WHEN** an approval is requested
+- **THEN** it is for exactly the swap amount, never an unlimited amount
+- **AND** the spender is the swap router configured for the card's network, never an address taken from the user's message or the model
+
 ### Requirement: Success
 The system SHALL replace the action button with a "confirmed" chip (for example "Transfer confirmed") when the transfer, swap or wrap is mined successfully.
 

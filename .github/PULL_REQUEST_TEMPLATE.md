@@ -15,3 +15,4 @@
 - [ ] Transactions still require explicit user confirmation
 - [ ] Inputs are validated before queries or cards
 - [ ] Specs in `openspec/specs/` updated if behavior changed
+- [ ] `THREAT_MODEL.md` updated if safety behavior changed (approvals, swap limits, chains, token/address flags, prompt inputs)

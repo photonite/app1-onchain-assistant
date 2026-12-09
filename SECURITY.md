@@ -16,6 +16,8 @@ Only the latest commit on `main` is supported.
 
 ## Security model
 
+A fuller analysis (prompt injection through onchain data, look-alike tokens and addresses, approvals, swap limits, chain mismatch, custom chains, and open gaps) is in [THREAT_MODEL.md](THREAT_MODEL.md).
+
 - **No custody.** The app never sees private keys or seed phrases. All transactions are signed in the user's wallet; the server only prepares data.
 - **Human in the loop.** The AI cannot send transactions. Every action requires an explicit click and wallet confirmation, and executed cards cannot be re-run.
 - **Validation first.** Addresses, tokens, chains and amounts are validated before queries or transaction cards are produced.

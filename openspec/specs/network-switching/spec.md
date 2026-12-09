@@ -56,3 +56,18 @@ The system SHALL ask the wallet to switch to a card's network before executing a
 #### Scenario: Executing on another network
 - **WHEN** the wallet is on Ethereum and the user executes a Base card
 - **THEN** the wallet is asked to switch to Base before the transaction is requested
+
+#### Scenario: Wallet stays on the wrong network
+- **WHEN** the wallet is not on the card's network when the transaction is about to be sent
+- **THEN** nothing is sent and the user is told to switch networks manually
+
+### Requirement: Only known chains, with no user-supplied RPC
+The system SHALL resolve a chain the user names (by name or chain ID) only to a chain in its built-in list, and SHALL take that chain's RPC address and block explorer from the same list. A user or the assistant SHALL NOT be able to supply an RPC address.
+
+#### Scenario: Unknown chain
+- **WHEN** the user names a chain that is not in the list
+- **THEN** the chain is not recognized and nothing runs
+
+#### Scenario: Adding a chain to the wallet
+- **WHEN** the wallet does not know a chain the user switches to
+- **THEN** the wallet is asked to add it using the listed RPC and explorer, and the wallet shows its own approval dialog
