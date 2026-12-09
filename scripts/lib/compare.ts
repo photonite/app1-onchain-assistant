@@ -18,7 +18,7 @@ export type ComparisonOptions = {
 
 export const comparisonCalls = (o: Pick<ComparisonOptions, "models" | "runs" | "cases">) => o.models.length * o.runs * o.cases.length;
 
-async function pool<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+export async function pool<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
   const results: R[] = new Array(items.length);
   let next = 0;
   await Promise.all(

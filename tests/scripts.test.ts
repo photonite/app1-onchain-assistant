@@ -98,3 +98,34 @@ describe("compareModels", () => {
     ).rejects.toThrow("billing");
   });
 });
+
+describe("setups", () => {
+  it("names the three setups", async () => {
+    const { SETUPS } = await import("../scripts/lib/setups");
+    expect(SETUPS.map((s) => s.name)).toEqual(["all-opus", "all-sonnet", "defaults"]);
+  });
+
+  it("applies a setup's models and clears any model variable already set", async () => {
+    const { applySetup, setupNamed } = await import("../scripts/lib/setups");
+    const env: Record<string, string | undefined> = { MODEL_ID: "x", TITLE_MODEL_ID: "y", EXTRACT_MODEL_ID: "z", ANTHROPIC_API_KEY: "k" };
+    applySetup(env, setupNamed("all-opus")!);
+    expect(env).toEqual({ MODEL_ID: "claude-opus-5-5", ANTHROPIC_API_KEY: "k" });
+  });
+
+  it("the defaults setup leaves only the built-in per-task defaults", async () => {
+    const { applySetup, setupNamed } = await import("../scripts/lib/setups");
+    const env: Record<string, string | undefined> = { MODEL_ID: "x", CHAT_MODEL_ID: "y" };
+    applySetup(env, setupNamed("defaults")!);
+    expect(env).toEqual({});
+  });
+
+  it("puts each setup's log under reports/setups", async () => {
+    const { setupLogPath } = await import("../scripts/lib/setups");
+    expect(setupLogPath("all-sonnet")).toBe("reports/setups/all-sonnet.jsonl");
+  });
+
+  it("returns nothing for an unknown setup", async () => {
+    const { setupNamed } = await import("../scripts/lib/setups");
+    expect(setupNamed("nope")).toBeUndefined();
+  });
+});

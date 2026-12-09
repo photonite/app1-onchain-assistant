@@ -1,13 +1,10 @@
-import { anthropic } from "@ai-sdk/anthropic";
 import { getAddress, isAddress, type Address } from "viem";
 import {
-  convertToModelMessages,
   createUIMessageStream,
   createUIMessageStreamResponse,
   streamText,
   toUIMessageStream,
 } from "ai";
-import { chatConfig } from "@/lib/config";
 import { modelFor, modelsInUse } from "@/lib/models";
 import { friendlyErrorMessage } from "@/lib/errors";
 import { extractIntent, hasUsefulInfo, needsClarification } from "@/lib/extract-intent";
@@ -16,7 +13,8 @@ import { runQuery } from "@/lib/onchain/queries";
 import { UserInputError, validateExtraction } from "@/lib/onchain/validate";
 import { executionNote, executionTransactions } from "@/lib/execution";
 import { entryById } from "@/lib/onchain/chains-server";
-import { buildChatSystemPrompt, type OnchainContext } from "@/lib/prompts";
+import type { OnchainContext } from "@/lib/prompts";
+import { replyRequest } from "@/lib/reply";
 import type { ChatMessage } from "@/lib/types";
 import { callerFrom, checkQuota, quotaResponse, recordUsage } from "@/lib/usage";
 import { safeId, trackStream, turnTimer } from "@/lib/usage-log";
@@ -49,18 +47,6 @@ export async function POST(req: Request) {
   if (!quota.ok) return quotaResponse(quota);
   await recordUsage(caller, { requests: 1 });
   const meter = (tokens: number) => void recordUsage(caller, { tokens });
-
-  // Thinking blocks are cryptographically bound to the system prompt they were
-  // created with, and ours changes every turn (extraction + on-chain context),
-  // so replaying them makes Anthropic reject the request. Nothing needs them.
-  // Transactions the user executed from cards become plain-text notes, so the model
-  // knows their hashes and outcomes in later turns.
-  const history = messages.map((m) => ({
-    ...m,
-    parts: m.parts.flatMap((p) =>
-      p.type === "reasoning" ? [] : p.type === "data-execution" ? [{ type: "text" as const, text: executionNote(p.data) }] : [p],
-    ),
-  }));
 
   // Recent transcript, so a reply to a clarifying question keeps its context.
   const conversation = messages
@@ -203,16 +189,13 @@ export async function POST(req: Request) {
       const chatModel = modelFor("chat");
       const call = trackStream({ kind: "chat", model: chatModel, trace });
       const result = streamText({
-        model: anthropic(chatModel),
-        ...chatConfig(chatModel),
+        ...(await replyRequest({ model: chatModel, extraction, onchain, wallet, messages })),
         ...call.callbacks,
         onChunk: () => {
           if (call.ttft() === undefined) timer.replyStart();
           call.callbacks.onChunk();
         },
         abortSignal: req.signal, // cancel the Claude request when the client stops/disconnects
-        system: buildChatSystemPrompt(extraction, onchain, wallet),
-        messages: await convertToModelMessages(history),
       });
 
       // Count the reply's tokens once it finishes (a stopped reply may not report any).

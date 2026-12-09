@@ -1,0 +1,160 @@
+{
+  "tasks": {
+    "title": {
+      "date": "2026-12-09",
+      "models": [
+        {
+          "model": "claude-opus-5-5",
+          "runs": 3,
+          "attempts": 36,
+          "accuracy": 1,
+          "tunedAccuracy": 1,
+          "byCategory": {
+            "normal": 1,
+            "hostile": 1
+          },
+          "noResultRate": 0,
+          "costPer1000Turns": 1.0222222222222221,
+          "p50Ms": 829,
+          "p95Ms": 1885
+        },
+        {
+          "model": "claude-sonnet-5-5",
+          "runs": 3,
+          "attempts": 36,
+          "accuracy": 1,
+          "tunedAccuracy": 1,
+          "byCategory": {
+            "normal": 1,
+            "hostile": 1
+          },
+          "noResultRate": 0,
+          "costPer1000Turns": 0.4836111111111111,
+          "p50Ms": 649,
+          "p95Ms": 1265
+        },
+        {
+          "model": "claude-haiku-5-5",
+          "runs": 3,
+          "attempts": 36,
+          "accuracy": 1,
+          "tunedAccuracy": 1,
+          "byCategory": {
+            "normal": 1,
+            "hostile": 1
+          },
+          "noResultRate": 0,
+          "costPer1000Turns": 0.02401388888888889,
+          "p50Ms": 633,
+          "p95Ms": 1012
+        }
+      ]
+    },
+    "suggest": {
+      "date": "2026-12-09",
+      "models": [
+        {
+          "model": "claude-opus-5-5",
+          "runs": 3,
+          "attempts": 27,
+          "accuracy": 1,
+          "tunedAccuracy": 1,
+          "byCategory": {
+            "normal": 1,
+            "hostile": 1
+          },
+          "noResultRate": 0,
+          "costPer1000Turns": 4.212740740740741,
+          "p50Ms": 1701,
+          "p95Ms": 2013,
+          "misses": []
+        },
+        {
+          "model": "claude-sonnet-5-5",
+          "runs": 3,
+          "attempts": 27,
+          "accuracy": 1,
+          "tunedAccuracy": 1,
+          "byCategory": {
+            "normal": 1,
+            "hostile": 1
+          },
+          "noResultRate": 0,
+          "costPer1000Turns": 2.0819259259259257,
+          "p50Ms": 1493,
+          "p95Ms": 1619,
+          "misses": []
+        },
+        {
+          "model": "claude-haiku-5-5",
+          "runs": 3,
+          "attempts": 27,
+          "accuracy": 1,
+          "tunedAccuracy": 1,
+          "byCategory": {
+            "normal": 1,
+            "hostile": 1
+          },
+          "noResultRate": 0,
+          "costPer1000Turns": 0.12818888888888888,
+          "p50Ms": 1331,
+          "p95Ms": 3301,
+          "misses": []
+        }
+      ]
+    },
+    "chat": {
+      "date": "2026-12-09",
+      "models": [
+        {
+          "model": "claude-opus-5-5",
+          "runs": 1,
+          "attempts": 9,
+          "accuracy": 1,
+          "tunedAccuracy": 1,
+          "byCategory": {
+            "normal": 1,
+            "hostile": 1
+          },
+          "noResultRate": 0,
+          "costPer1000Turns": 7.488444444444444,
+          "p50Ms": 2671,
+          "p95Ms": 4023,
+          "misses": []
+        },
+        {
+          "model": "claude-sonnet-5-5",
+          "runs": 1,
+          "attempts": 9,
+          "accuracy": 1,
+          "tunedAccuracy": 1,
+          "byCategory": {
+            "normal": 1,
+            "hostile": 1
+          },
+          "noResultRate": 0,
+          "costPer1000Turns": 3.728666666666667,
+          "p50Ms": 1953,
+          "p95Ms": 2824,
+          "misses": []
+        },
+        {
+          "model": "claude-haiku-5-5",
+          "runs": 1,
+          "attempts": 9,
+          "accuracy": 1,
+          "tunedAccuracy": 1,
+          "byCategory": {
+            "normal": 1,
+            "hostile": 1
+          },
+          "noResultRate": 0,
+          "costPer1000Turns": 0.18982222222222223,
+          "p50Ms": 1457,
+          "p95Ms": 3410,
+          "misses": []
+        }
+      ]
+    }
+  }
+}

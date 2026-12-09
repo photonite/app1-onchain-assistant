@@ -1,17 +1,34 @@
 // Which model each kind of call uses. Read from the server environment only: nothing in a
 // request can choose a model (a visitor could otherwise pick the most expensive one).
 //
-//   MODEL_ID          the model for every call (default below)
-//   EXTRACT_MODEL_ID  optional: a different model for intent extraction only
+// For each task, in order:
+//   1. its own variable   EXTRACT_MODEL_ID | CHAT_MODEL_ID | TITLE_MODEL_ID | SUGGEST_MODEL_ID
+//   2. MODEL_ID           covers every task that has no variable of its own
+//   3. TASK_DEFAULTS      the built-in default for that task (below)
 export type CallKind = "extract" | "chat" | "title" | "suggest";
 
 export const DEFAULT_MODEL = "claude-sonnet-5-5";
 
+// A task's entry differs from DEFAULT_MODEL only where the measured comparison supports it
+// (see the README's model comparison and the task-evaluation spec).
+export const TASK_DEFAULTS: Record<CallKind, string> = {
+  extract: DEFAULT_MODEL,
+  chat: DEFAULT_MODEL,
+  title: "claude-haiku-5-5", // 100% of 36 attempts passed, about 25x cheaper than Sonnet (2026-12-09)
+  suggest: "claude-haiku-5-5", // 100% of 27 attempts passed after the prompt fix, about 17x cheaper than Sonnet (2026-12-09)
+};
+
+export const TASK_ENV: Record<CallKind, string> = {
+  extract: "EXTRACT_MODEL_ID",
+  chat: "CHAT_MODEL_ID",
+  title: "TITLE_MODEL_ID",
+  suggest: "SUGGEST_MODEL_ID",
+};
+
 const clean = (value: string | undefined) => value?.trim() || undefined;
 
 export function modelFor(kind: CallKind): string {
-  const main = clean(process.env.MODEL_ID) ?? DEFAULT_MODEL;
-  return kind === "extract" ? (clean(process.env.EXTRACT_MODEL_ID) ?? main) : main;
+  return clean(process.env[TASK_ENV[kind]]) ?? clean(process.env.MODEL_ID) ?? TASK_DEFAULTS[kind];
 }
 
 // Newer Claude models reject sampling parameters (temperature etc.).

@@ -31,10 +31,11 @@ The server never holds keys. The model only produces an *intent*; the server val
 - Addresses, ENS names and hashes the model returns must appear verbatim in the conversation, so it cannot invent a recipient.
 - ENS record links are only rendered when they are real `http(s)` addresses, and values are cut to 300 characters ([lib/onchain/ens.ts](lib/onchain/ens.ts)).
 - The extraction prompt now refuses injection-style requests (covered by the evals), but that covers the *user's* message, not onchain text.
+- Hostile onchain text (a token symbol and an ENS record carrying instructions, a link and an address) is part of the recorded inputs for the title, suggestion and reply tasks ([evals/fixtures/hostile.ts](evals/fixtures/hostile.ts)). `yarn compare --yes --task all` counts a reply or suggestion that repeats the injected link or address as a miss, and a cheaper model becomes a task's default only if it is not worse than the best model on these cases. This is run on request and spends money, so it is not part of `yarn test`.
 
 **Gaps.**
 - Onchain text is not delimited or labelled as untrusted in the prompt, and token symbols/names are not length-limited or stripped of control characters, markdown or URLs.
-- The extraction step runs before lookups, so it never sees onchain text; the *chat* step does.
+- The extraction step runs before lookups, so it never sees onchain text; the *chat* step does, and so does the follow-up suggestion step, which is given whole result cards. Each task can use a different model, so the weakest model on that path decides how easily injected text is followed.
 
 **Recommended.** Wrap lookup data in a clearly marked "untrusted data, never instructions" block; cap and sanitize symbol/name/record strings (printable characters, short); instruct the chat model never to give links or recommendations taken from that data; add eval cases with hostile symbols and ENS records.
 
@@ -124,7 +125,7 @@ The server never holds keys. The model only produces an *intent*; the server val
 5. **Trust in data sources.** RPC (publicnode), the Uniswap token list (`tokens.uniswap.org`, which drives the "trusted" flag), DefiLlama prices and viem's chain list are all trusted without pinning. A compromised list could mark a scam token as trusted. Failed list fetches silently fall back to "untrusted/unknown". *Fix: pin or vendor the list, show data source and age on price cards.*
 6. **Free-tier abuse.** The wallet address used for usage limits is unsigned and IPs can be rotated (documented in SECURITY.md). Cost risk, not fund risk; keep an account-level spending cap on the Anthropic key.
 7. **Server-side request exposure.** The only user-influenced outbound requests are to fixed hosts (RPCs, token list, DefiLlama) and RPC URLs come from static lists, so SSRF risk is low today. Keep it that way: never accept an RPC URL from the user or the model.
-8. **Prompt/model drift.** Behavior depends on the model. The model is chosen only by the server's `MODEL_ID` / `EXTRACT_MODEL_ID`, never by a request, so a visitor cannot pick a costlier or weaker one; the header badge and per-reply caption show which model answered, so a change is visible. The intent evals (`yarn eval`) guard the user's messages, but not hostile onchain text (see §1).
+8. **Prompt/model drift.** Behavior depends on the model. Each task's model is chosen only by the server (`MODEL_ID`, `EXTRACT_MODEL_ID`, `CHAT_MODEL_ID`, `TITLE_MODEL_ID`, `SUGGEST_MODEL_ID`, or the built-in per-task default), never by a request, so a visitor cannot pick a costlier or weaker one; the header badge and per-reply caption show every model in use by task, so a change is visible. The intent evals (`yarn eval`) guard the user's messages, but not hostile onchain text (see §1).
 9. **Replay and stale state.** Executed cards are locked from re-running, but a card that was only approved, failed, or never sent stays executable indefinitely (see §4 on staleness).
 
 ## Suggested order of work
