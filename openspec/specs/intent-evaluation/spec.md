@@ -13,6 +13,14 @@ The project SHALL provide offline, deterministic checks that call no model and r
 - **WHEN** a change lets a malformed address or a non-positive amount reach a lookup or card
 - **THEN** the fast checks fail
 
+#### Scenario: Intent schema and grounding
+- **WHEN** a change alters the intent schema, or lets an invented address, name, recipient or hash through
+- **THEN** the fast checks fail
+
+#### Scenario: Transaction builders
+- **WHEN** a change alters what a swap, transfer or wrap card sends (the called function, recipient, amounts, minimum output, value, or swap path)
+- **THEN** the fast checks fail, because they decode the built transaction data and compare it with the card
+
 ### Requirement: A curated set of requests with expected understanding
 The project SHALL keep at least 40 example requests, including a held-out set of at least 20 written after the prompt was tuned and never used to tune it, each with the expected intent and fields, and a stated reason, reporting the held-out accuracy separately. They SHALL cover four kinds: clear requests that need no question, ambiguous requests whose right answer is a clarifying question, multi-step requests, and requests that must not become an action.
 

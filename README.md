@@ -65,7 +65,7 @@ The repo includes [vercel.json](vercel.json). Import the project, leave Root Dir
 
 ## Testing
 
-- `yarn test` runs the fast, offline checks (input validation, case-table sanity). It runs on every push and pull request.
+- `yarn test` runs the fast, offline checks (intent schema and grounding, input validation, swap/transfer/wrap transaction builders, case-table sanity). It runs on every push and pull request.
 - `yarn eval` runs 81 example requests (clear, ambiguous, multi-step, should-refuse) against the real model and passes when at least 90% are understood correctly. It calls the Anthropic API, so run it before a release, not on every change. Options: `EVAL_THRESHOLD`, `EVAL_RUNS` (repeat each case), `EVAL_FILTER` (case id contains). The cases live in `evals/cases.ts`; an API failure (e.g. no credits) aborts the run instead of counting as a miss.
 
 ### Intent accuracy

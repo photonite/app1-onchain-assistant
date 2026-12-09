@@ -189,7 +189,7 @@ const routerAbi = parseAbi([
 const ADDRESS_THIS: Address = "0x0000000000000000000000000000000000000002";
 
 // The router transaction for a swap card (native-out swaps also unwrap the result).
-function encodeSwap(card: SwapCard, account: Address): { to: Address; data: Hex; value: bigint } {
+export function encodeSwap(card: SwapCard, account: Address): { to: Address; data: Hex; value: bigint } {
   const ex = card.exec;
   const amountIn = BigInt(ex.amountInRaw);
   const minOut = BigInt(ex.minOutRaw);
@@ -270,6 +270,25 @@ export type Simulation = {
 };
 
 type SimCall = { label: string; to: Address; data?: Hex; value?: bigint };
+
+// The transaction a transfer card stands for: an ERC-20 transfer(), or a plain native-coin send.
+export function transferCall(card: TransferCard): Omit<SimCall, "label"> {
+  const to = getAddress(card.to);
+  return card.token.address
+    ? { to: card.token.address as Address, data: encodeFunctionData({ abi: erc20Abi, functionName: "transfer", args: [to, parseUnits(card.amount, card.token.decimals ?? 18)] }) }
+    : { to, value: parseUnits(card.amount, card.chain.nativeDecimals) };
+}
+
+// The transaction a wrap card stands for: deposit() carrying the native coin, or withdraw(amount).
+export function wrapCall(card: WrapCard): Omit<SimCall, "label"> {
+  const amount = BigInt(card.exec.amountRaw);
+  const wrapping = card.mode === "wrap";
+  return {
+    to: card.exec.contract as Address,
+    data: wrapping ? encodeFunctionData({ abi: wrappedAbi, functionName: "deposit" }) : encodeFunctionData({ abi: wrappedAbi, functionName: "withdraw", args: [amount] }),
+    value: wrapping ? amount : undefined,
+  };
+}
 const NATIVE_ASSET = "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee";
 
 // Dry-run the card's transaction(s) against the chain's current state, as the
@@ -283,21 +302,9 @@ export async function simulateCard(config: Config, card: TransferCard | SwapCard
 
   const calls: SimCall[] = [];
   if (card.type === "transfer") {
-    const to = getAddress(card.to);
-    calls.push(
-      card.token.address
-        ? { label: "Transfer", to: card.token.address as Address, data: encodeFunctionData({ abi: erc20Abi, functionName: "transfer", args: [to, parseUnits(card.amount, card.token.decimals ?? 18)] }) }
-        : { label: "Transfer", to, value: parseUnits(card.amount, card.chain.nativeDecimals) },
-    );
+    calls.push({ label: "Transfer", ...transferCall(card) });
   } else if (card.type === "wrap") {
-    const amount = BigInt(card.exec.amountRaw);
-    const wrapping = card.mode === "wrap";
-    calls.push({
-      label: wrapping ? "Wrap" : "Unwrap",
-      to: card.exec.contract as Address,
-      data: wrapping ? encodeFunctionData({ abi: wrappedAbi, functionName: "deposit" }) : encodeFunctionData({ abi: wrappedAbi, functionName: "withdraw", args: [amount] }),
-      value: wrapping ? amount : undefined,
-    });
+    calls.push({ label: card.mode === "wrap" ? "Wrap" : "Unwrap", ...wrapCall(card) });
   } else {
     const ex = card.exec;
     const amountIn = BigInt(ex.amountInRaw);

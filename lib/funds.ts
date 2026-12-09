@@ -15,7 +15,7 @@ export const trim = (value: bigint, decimals: number) => {
 };
 
 // What a card takes out of the user's wallet (besides the network fee).
-function spendOf(card: ActionCard): Spend {
+export function spendOf(card: ActionCard): Spend {
   const native: TokenInfo = { symbol: card.chain.nativeSymbol, decimals: card.chain.nativeDecimals };
   if (card.type === "transfer") {
     const token = card.token.address ? card.token : { ...card.token, decimals: card.chain.nativeDecimals };

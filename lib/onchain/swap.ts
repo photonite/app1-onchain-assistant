@@ -88,7 +88,10 @@ const quoterAbi = [
   },
 ] as const;
 
-const SLIPPAGE_BPS = 50; // 0.5%
+export const SLIPPAGE_BPS = 50; // 0.5%
+
+// The least the swap may pay out: the quote minus the slippage allowance. The router enforces it on-chain.
+export const minimumOut = (quotedOut: bigint) => (quotedOut * BigInt(10000 - SLIPPAGE_BPS)) / BigInt(10000);
 const GAS_OVERHEAD = BigInt(80000); // router + token transfers on top of the pools' gas
 
 export type Route = { tokens: Address[]; fees: number[] };
@@ -103,7 +106,7 @@ export function fmtRate(raw: bigint, decimals: number): string {
 }
 export const feeLabel = (fee: number) => `${fee / 10000}%`;
 
-function packedPath(route: Route): Hex {
+export function packedPath(route: Route): Hex {
   const types: ("address" | "uint24")[] = [];
   const values: (Address | number)[] = [];
   route.tokens.forEach((token, i) => {
@@ -227,7 +230,7 @@ export async function swap(req: Extract<ValidatedRequest, { kind: "swap" }>): Pr
     );
   }
 
-  const minOut = (best.amountOut * BigInt(10000 - SLIPPAGE_BPS)) / BigInt(10000);
+  const minOut = minimumOut(best.amountOut);
 
   // Price impact: how much worse the full-size rate is than the rate for a tiny trade on the same route.
   let priceImpact: string | undefined;

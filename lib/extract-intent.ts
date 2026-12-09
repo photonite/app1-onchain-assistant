@@ -90,7 +90,11 @@ export async function extractIntent(
     throw error;
   }
   onUsage?.(usage.totalTokens ?? 0);
-  // Guard against hallucinated values: they must appear verbatim in the conversation.
+  return groundIntent(output, conversation);
+}
+
+// Guard against hallucinated values: they must appear verbatim in the conversation.
+export function groundIntent(output: ExtractedIntent, conversation: string): ExtractedIntent {
   const grounded = { ...output };
   if (grounded.address && !conversation.includes(grounded.address)) grounded.address = undefined;
   if (grounded.name && !conversation.toLowerCase().includes(grounded.name.toLowerCase())) grounded.name = undefined;
