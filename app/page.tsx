@@ -1,8 +1,9 @@
 "use client";
 
-import { Hexagon, PanelLeft, TriangleAlert } from "lucide-react";
+import { Hexagon, PanelLeft } from "lucide-react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Chat } from "@/components/chat";
+import { Footer } from "@/components/footer";
 import { busyStore, disposeAllChats, disposeChat } from "@/lib/chat-registry";
 import { ModelBadge } from "@/components/model-badge";
 import { Sidebar } from "@/components/sidebar";
@@ -109,25 +110,7 @@ export default function Home() {
             />
           )}
 
-          <footer
-            role="note"
-            className="flex items-center justify-center gap-2 px-4 pb-3 text-center text-xs text-amber-800 dark:text-amber-300"
-          >
-            <TriangleAlert className="size-3.5 shrink-0" />
-            <p>
-              <strong className="font-semibold">Experimental personal project.</strong> Not audited and not meant for
-              production or real funds. Data is read live from public RPCs, so use testnets or throwaway wallets and
-              verify every transaction in your wallet before sending funds.{" "}
-              <a
-                href="https://github.com/photonite/app1-onchain-assistant/blob/main/DISCLAIMER.md"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="underline underline-offset-2 hover:opacity-80"
-              >
-                Details
-              </a>
-            </p>
-          </footer>
+          <Footer />
         </div>
 
         <TxSidebar open={txOpen} onClose={() => setTxOpen(false)} />

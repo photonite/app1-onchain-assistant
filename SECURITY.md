@@ -5,7 +5,7 @@
 ## Reporting a vulnerability
 
 Please **do not open a public issue** for security problems. Report privately via GitHub's
-[private vulnerability reporting](https://github.com/photonite/app1-onchain-assistant/security/advisories/new)
+[private vulnerability reporting](https://github.com/photonite/onchain-assistant/security/advisories/new)
 (Security tab → "Report a vulnerability"). Include steps to reproduce, affected versions or commits, and the potential impact.
 
 You can expect an acknowledgement within a few days. Fixes are coordinated with the reporter before public disclosure.
